@@ -1,15 +1,16 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<base href="./v14.1/">
+<base href="./v17/">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#101210">
-<title>APEX KART V14.1 · 卡丁车模拟器</title>
+<title>APEX KART V17 · 卡丁车模拟器</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect fill='%23101210' width='40' height='40' rx='8'/%3E%3Cpath fill='%23d5ff21' d='m2 30 18-21h12l5 21h-9l-3-15-12 15z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="./style.css">
 <link rel="preload" as="image" href="./cover.webp">
 <link rel="stylesheet" href="./v12.css">
+<link rel="stylesheet" href="./v17.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
@@ -36,7 +37,7 @@
 </svg>
 <main id="menu">
  <header>
-  <div class="brand"><svg viewBox="0 0 58 31"><path fill="currentColor" d="M0 30 21 1h15l7 29H31L27 9 12 30zm21-2 5-7 1.6 7zm25 2L39 1h8l7 29z"/></svg>APEX <b>KART</b><span class="version">V14.1</span></div>
+  <div class="brand"><svg viewBox="0 0 58 31"><path fill="currentColor" d="M0 30 21 1h15l7 29H31L27 9 12 30zm21-2 5-7 1.6 7zm25 2L39 1h8l7 29z"/></svg>APEX <b>KART</b><span class="version">V17</span></div>
   <nav><button class="tool" id="desk"><svg><use href="#data"/></svg>复盘</button><button class="tool" id="mods"><svg><use href="#plus"/></svg>MOD</button><button class="tool" id="setup"><svg><use href="#wrench"/></svg>调校</button><button class="round" id="snd" aria-label="切换音效"><svg><use href="#sound"/></svg></button><button class="round" id="prefs" aria-label="驾驶设置"><svg><use href="#settings"/></svg></button><button class="round fullscreen" aria-label="全屏"><svg><use href="#full"/></svg></button></nav>
  </header>
  <div class="hero">
@@ -47,8 +48,10 @@
  </div>
  <div id="garage">
   <div class="vehicles" role="group" aria-label="选择车型">
-   <button data-model="0"><i class="tag">4T</i><span>娱乐卡丁车<b>270 <small>cc</small></b></span><svg><use href="#check"/></svg></button>
-   <button data-model="1"><i class="tag">2T</i><span><span id="raceName">HIKC 竞技车</span><b>125 <small>cc</small></b></span><svg><use href="#check"/></svg></button>
+   <button data-model="0"><i class="tag">FUN</i><span>娱乐车<b>270 <small>cc</small></b></span><svg><use href="#check"/></svg></button>
+   <button data-model="2"><i class="tag">4T</i><span>四冲竞技<b>206 <small>cc</small></b></span><svg><use href="#check"/></svg></button>
+   <button data-model="1"><i class="tag">2T</i><span><span id="raceName">HIKC 125</span><b>125 <small>cc</small></b></span><svg><use href="#check"/></svg></button>
+   <button data-model="3"><i class="tag">KZ</i><span>六挡竞技<b>125 <small>cc</small></b></span><svg><use href="#check"/></svg></button>
   </div>
   <div id="goArea"><div id="record"></div><button class="go" id="start"><svg><use href="#flag"/></svg><span>开始驾驶</span><i></i></button></div>
  </div>
@@ -70,6 +73,8 @@
   <div id="trackHUD"></div><button id="zero" hidden>校正</button>
   <div id="steer" role="slider" aria-label="转向" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="48" stroke-width="7"/><path d="M55 7v10" stroke="#d6ff29" stroke-width="8"/><path d="M9 49h23q23 0 23 26v25M101 49H78Q55 49 55 75" stroke-width="10"/><circle cx="55" cy="57" r="10" stroke-width="6"/></svg><span>左右滑动</span></div>
   <div id="pedals"><button id="brake"><i></i>刹车</button><button id="gas"><i></i>油门</button></div>
+  <div id="wheelBar" aria-hidden="true"></div>
+  <div id="shifts" hidden><button id="downshift" aria-label="降挡 Q">−</button><button id="upshift" aria-label="升挡 E">+</button></div>
   <div id="kb">W 油门　 S 刹车　 A / D 转向　 C 视角　 R 复位　 Esc 暂停</div>
  </div>
 </div>
@@ -89,6 +94,8 @@
  </div>
  <div id="lab" hidden></div>
  <div id="options" hidden>
+   <label>转向响应<select id="precision"><option value="1">渐进 · 中位更细</option><option value="0">直接 · 线性滑动</option></select></label>
+   <label>KZ 换挡<select id="manual"><option value="0">自动六挡</option><option value="1">手动六挡 · Q / E</option></select></label>
    <label>转向灵敏度 <input type="range" id="sensitivity" min="40" max="150" step="5"><output id="pct"></output></label>
    <label>驾驶辅助 <select id="assist"><option value="1">标准 · 防抱死与防滑</option><option value="0">专业 · 无辅助</option></select></label>
    <label>画面精度 <select id="quality"><option value="1">自动</option><option value="0">流畅</option><option value="2">高清</option></select></label>
@@ -112,7 +119,7 @@
     <label>选中控件大小<input id="padSize" min="65" max="145" step="5" type="range"><output id="padPct"></output></label>
    </div>
 
-   <p>在缩略图拖动控件。线性踏板越靠上力度越大，长按重刹可倒车。标准手柄左摇杆转向，LT / RT 刹车和油门，Y 切换视角，X 回退，Start 暂停。重力感应、震动和手柄需设备及浏览器支持。</p>
+   <p>在缩略图拖动控件。线性踏板越靠上力度越大，刹停后松开，再按住重刹倒车。方向盘以手指按下处为中心。KZ 也可用手柄 LB / RB 换挡。标准手柄左摇杆转向，LT / RT 刹车和油门，Y 切换视角，X 回退，Start 暂停。重力感应、震动和手柄需设备及浏览器支持。</p>
    <button class="wide" id="saveOpts">完成</button>
   </div>
   <div id="garagePanel" hidden></div><div id="modPanel" hidden></div><div id="routes" hidden></div>
