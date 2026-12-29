@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<base href="./v14/">
+<base href="./v14.1/">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#101210">
-<title>APEX KART V14 · 卡丁车模拟器</title>
+<title>APEX KART V14.1 · 卡丁车模拟器</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect fill='%23101210' width='40' height='40' rx='8'/%3E%3Cpath fill='%23d5ff21' d='m2 30 18-21h12l5 21h-9l-3-15-12 15z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="./style.css">
 <link rel="preload" as="image" href="./cover.webp">
@@ -36,7 +36,7 @@
 </svg>
 <main id="menu">
  <header>
-  <div class="brand"><svg viewBox="0 0 58 31"><path fill="currentColor" d="M0 30 21 1h15l7 29H31L27 9 12 30zm21-2 5-7 1.6 7zm25 2L39 1h8l7 29z"/></svg>APEX <b>KART</b><span class="version">V14</span></div>
+  <div class="brand"><svg viewBox="0 0 58 31"><path fill="currentColor" d="M0 30 21 1h15l7 29H31L27 9 12 30zm21-2 5-7 1.6 7zm25 2L39 1h8l7 29z"/></svg>APEX <b>KART</b><span class="version">V14.1</span></div>
   <nav><button class="tool" id="desk"><svg><use href="#data"/></svg>复盘</button><button class="tool" id="mods"><svg><use href="#plus"/></svg>MOD</button><button class="tool" id="setup"><svg><use href="#wrench"/></svg>调校</button><button class="round" id="snd" aria-label="切换音效"><svg><use href="#sound"/></svg></button><button class="round" id="prefs" aria-label="驾驶设置"><svg><use href="#settings"/></svg></button><button class="round fullscreen" aria-label="全屏"><svg><use href="#full"/></svg></button></nav>
  </header>
  <div class="hero">
@@ -103,7 +103,7 @@
     <label>转向死区<input type="range" id="tiltDead" min="0" max="7" step=".25"><output id="tiltDeadText"></output></label>
     <label>打满倾角<input type="range" id="tiltFull" min="22" max="60"><output id="tiltLockText"></output></label>
     <div class="tiltMeter" id="tiltMeter" aria-hidden="true"><i></i></div>
-    <div class="strip"><button id="centerTilt">校正</button><button id="resetTilt">恢复推荐</button><span>握稳手机后校正。直道跑偏可加大死区，弯中转向太快可调大打满倾角。</span></div>
+    <div class="strip"><button id="centerTilt">校正</button><button id="resetTilt">恢复推荐</button><span>握稳手机后校正。直道跑偏可加大死区，高速不再限制转向行程；弯中推头请减速、回方向。</span></div>
    </div>
    <p id="sensorInfo" role="status"></p>
    <div id="layoutEditor">

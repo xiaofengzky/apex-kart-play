@@ -1,0 +1,1 @@
+HIKC 125 vehicle model: base geometry from 爱给网 (aigei.com); adapted in the HIKC digital twin and APEX KART Blender project. Existing third-party library and font notices are retained under lib/.

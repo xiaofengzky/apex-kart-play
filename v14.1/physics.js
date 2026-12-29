@@ -1,0 +1,191 @@
+import {steeringLock} from './steering.js'
+import {conditions,surface} from './conditions.js'
+import {tune,tyres,heat} from './dynamics.js'
+import {angle,clamp,mod,mix} from './track.js'
+export const step=.005
+// Estimates for an adult and fuel. Engine maps are illustrative, not measured dyno runs.
+export const specs=[
+ {name:'270 4T',label:'娱乐组',m:212,I:50,L:1.075,front:.419,track:1.20,h:.292,mu:1.09,B:7.9,gr:.258,red:4200,idle:1600,clutch:2300,ratio:3.48,rad:.141,brake:1430,cd:.57,jack:1.03,rackLock:.50,
+ map:[[0,12],[1700,16.3],[2400,18.7],[3000,18.3],[3700,15.9],[4250,12]]},
+ {name:'125 2T',label:'竞技组',m:165,I:34,L:1.045,front:.439,track:1.26,h:.265,mu:1.54,B:10.4,gr:.29,red:14200,idle:2450,clutch:5900,ratio:7.03,rad:.139,brake:1690,cd:.487,jack:1.42,rackLock:.50,
+ map:[[0,4],[4000,8.4],[6200,11],[7750,13.8],[9200,17.7],[10500,19.3],[12000,17.5],[13400,13.5],[14400,7]]}
+]
+function torque(map,x){
+ for(let i=1;i<map.length;i++)if(x<map[i][0]){
+  let [x1,y1]=map[i-1],[x2,y2]=map[i]
+  return mix(y1,y2,(x-x1)/(x2-x1))
+ }
+ return map.at(-1)[1]
+}
+export function reset(t,model=0,index=0,config){
+ const spec=tune(specs[model],model,config)
+ const r=t.at(index)
+ return {env:conditions(),engine:38,power:1,slide:0,transfer:0,model,spec,tyres:tyres(spec,model),twist:0,locked:0,x:r.x,z:r.z,h:r.h,u:0,v:0,w:0,rim:0,rpm:specs[model].idle,ax:0,ay:0,steer:0,gas:0,brake:0,slip:0,
+ i:r.i,off:0,s:r.s,trackDist:0,onKerb:false,grass:false,impact:0,loads:[0,0,0,0],spin:0,frontSpin:0,clock:0,started:false,bad:index!==0,split:0,last:null,laps:0,segment:0}
+}
+export function recover(t,k){
+ const {i,model,laps,clock,last,tyres,spec,engine,env}=k
+ Object.assign(k,reset(t,model,i,spec.setup),{engine,env,tyres,laps,clock,last,bad:true,started:true})
+}
+export function advance(t,k,input,assist=true){
+ const a=k.spec,dt=step,g=9.81,U=k.u,V=k.v,W=k.w,sp=Math.abs(U),road=t.at(k.i)
+ let signal=null
+ const pavement=surface(t,k,road,dt),e=k.env
+ const rearSlip=Math.atan2(V-a.L*a.front*W,Math.max(2,sp))
+ k.slide+=dt*(rearSlip-k.slide)/.055
+ // Torque and cooling respond to running load, airflow and rain.
+ const energy=(k.rpm/a.red)*(.33+.67*k.gas)
+ const cooling=(.009+.00025*sp+.004*e.rain)*(k.engine-(e.roadTemp*.48+9))
+ k.engine=clamp(k.engine+dt*((k.model?1.62:1.32)*energy+.18-cooling),14,150)
+ k.power=1-.07*clamp((54-k.engine)/30,0,1)-.21*clamp((k.engine-(k.model?93:101))/35,0,1)
+ k.impact*=.95
+ const speed=Math.hypot(U,V)
+ const gripFront=(k.tyres[0].grip+k.tyres[1].grip)*.5
+ const gripRear=(k.tyres[2].grip+k.tyres[3].grip)*.5
+ const mu=a.mu*pavement*(gripFront+gripRear)*.5
+ // A real steering rack has fixed travel. Speed and grip affect tyre
+ // forces, not how far the driver is allowed to turn the wheel.
+ const max=steeringLock(speed,a,pavement)
+ const desired=clamp(input.steer,-1,1)*max
+ const returning=k.steer*(desired-k.steer)<0
+ const slew=returning?5.0:4.0
+ const response=returning?.182:input.tilt?.137:.108
+ k.steer+=clamp((desired-k.steer)*response,-dt*slew,dt*slew)
+ k.gas=mix(k.gas,input.gas,dt*(input.gas<k.gas?21:12))
+ k.brake=mix(k.brake,input.brake,dt*(input.brake<k.brake?29:18))
+ const m=a.m,weight=m*g,front=clamp(weight*a.front-m*a.h*k.ax/a.L,weight*.16,weight*.79)
+ k.transfer+=dt*(m*a.h*k.ay/a.track-k.transfer)/(k.model?.043:.072)
+ let transfer=k.transfer
+ // Front caster jacking loads inside-front and unloads inside-rear. Capped by zero wheel load.
+ const lift=a.jack*Math.sin(k.steer)*(.32+.27*clamp(Math.abs(k.ay)/10,0,1))
+ // With a light front end there is less weight available to jack the
+ // chassis. The reverse happens as braking loads the front.
+ const jack=weight*.112*Math.tanh(lift/.112)*clamp((front/(weight*a.front))**1.5,.74,1.55)
+ const unloading=Math.abs(jack)<Math.abs(k.twist)
+ k.twist+=dt*(jack-k.twist)/(unloading?.084:k.model?.041:.064)
+ let dr=clamp((.53*transfer+k.twist)*a.track/a.rearWidth,-(weight-front)*.5,(weight-front)*.5)
+ let df=clamp(transfer-dr,-front*.5,front*.5)
+ const F=k.loads
+ F[0]=front*.5+df; F[1]=front*.5-df; F[2]=(weight-front)*.5+dr; F[3]=(weight-front)*.5-dr
+ const engineRPM=Math.abs(k.rim)/a.rad*a.ratio*9.5493
+ let target=Math.max(a.idle+(a.clutch-a.idle)*k.gas,engineRPM)
+ k.rpm=mix(k.rpm,Math.min(a.red*1.03,target),dt*18)
+ let drive=k.power*torque(a.map,k.rpm)*a.ratio*.924/a.rad*k.gas*clamp((a.red*1.013-engineRPM)/(a.red*.042),0,1)
+ drive*=1-clamp(k.brake*1.18,0,1)
+ if(engineRPM>a.clutch*.9)drive-=(1-k.gas)*(k.model?40:68)*clamp(engineRPM/a.red+.44,.66,1.32)
+
+ let braking=a.brake*k.brake
+ if(assist){
+  // Both pedals compete with cornering at the rear contact patches. Leave
+  // a lateral reserve before the axle spins up, including on a wet track.
+  const lat=clamp(Math.abs(k.ay)/(g*mu),0,1)
+  const reserve=Math.sqrt(Math.max(.052,1-lat*lat))
+  const capacity=(weight-front)*a.mu*gripRear*pavement
+  const traction=clamp((k.rim-U)/Math.max(5,sp),-.5,.5)
+  if(drive>0){
+   drive=Math.min(drive,capacity*.89*reserve)
+   drive*=1-clamp((traction-.075)*6,0,1)
+   drive*=1-.81*clamp((Math.abs(k.slide)-.065)/.09,0,1)*clamp(sp/6,0,1)
+  }
+  braking=Math.min(braking,capacity*.94*reserve)*(1-.76*clamp((-traction-.134)/.18,0,1))
+ }
+ let rev=input.brake>.6&&input.gas<.05&&U<.38
+ k.revTime=rev?(k.revTime||0)+dt:0
+ const reversing=k.revTime>.52
+ if(reversing){drive=U>-3.5?-390:0;braking=0}
+ const inertia=k.model?19:23
+ let fx=0,fz=0,mz=0,reaction=0,slip=0,kerb=false,grass=false
+ const yawDiff=angle(k.h-road.h),sinD=Math.sin(yawDiff),cosD=Math.cos(yawDiff)
+ for(let n=0;n<4;n++){
+  let rear=n>1,side=n%2?1:-1,xx=(rear?-a.front:1-a.front)*a.L,zz=side*(rear?a.rearWidth:a.track)*.5
+  let offset=k.off+sinD*xx+cosD*zz
+  let margin=Math.abs(offset)-road.w
+  let curb=margin>-.04&&margin<.76&&road.kerb*offset>0
+  let dirt=margin>0&&!curb
+  kerb=kerb||curb;grass=grass||dirt
+  let steer=rear?0:Math.atan2(Math.sin(k.steer),Math.cos(k.steer)-.76*zz/a.L*Math.sin(k.steer))
+  let c=Math.cos(steer),s=Math.sin(steer)
+  let fwd=U-W*zz,lateral=V+W*xx,vu=fwd*c+lateral*s,vv=lateral*c-fwd*s
+  let alpha=Math.atan2(vv,Math.max(2.5,Math.abs(vu)))
+  let tyre=k.tyres[n],load=F[n]
+  // Relaxation length stabilizes the first moments of turn-in / unloading.
+  tyre.alpha=(tyre.alpha||0)+(alpha-(tyre.alpha||0))*clamp(dt*Math.max(sp,4)/(rear?.24:.18),0,1)
+  let peak=pavement*tyre.grip*a.mu*(rear?1.135:1)*load*clamp(1+(rear?.074:.098)*(1-load/(weight*.25)),.78,1.16)*(dirt?.39:curb?.81-.28*e.wet:1)
+  // Single rigid rear axle. Slip ratio shared via rim speed, not per-wheel speed.
+  let ratio=rear?(k.rim-vu)/Math.max(Math.abs(vu),5.2):0
+  // Lower initial longitudinal stiffness lets a small speed difference
+  // build progressively as the two rear wheels follow unequal radii.
+  const sx=ratio*(5.25+1.85*clamp(Math.abs(ratio)/.17,0,1)),sy=-tyre.alpha*a.B*tyre.stiff*(rear?1.13:1)
+  let q=Math.sqrt(sx*sx+sy*sy)+1e-7
+  let gain=peak*Math.sin(1.37*Math.atan(q))/q
+  // Keep the rear force shoulder progressive as combined slip grows.
+  // At excessive front slip the tyres scrub rather than generating
+  // unlimited cornering force. Smooth shoulder, with no artificial rack limit.
+  const falloff=rear?clamp((q-2.35)/4.7,0,1):clamp((q-1.85)/3.9,0,1)
+  gain*=1-(rear?.085:.24)*falloff*falloff*(3-2*falloff)
+  if(rear&&k.brake>.15&&sp>2)gain*=1-.095*clamp((-ratio-.3)*1.7,0,1)
+  let tireX=sx*gain,tireY=sy*gain
+  let work=Math.abs(tireY*vv)+(rear?Math.abs(tireX*(k.rim-vu)):0)
+  heat(tyre,dt,sp,load,work,k.model,!dirt,e)
+  if(rear)reaction+=tireX
+  tireX-=load*(dirt?.136:.016+.012*e.wet+.038*e.puddle)*Math.tanh(vu*2)
+  let x=tireX*c-tireY*s,y=tireX*s+tireY*c
+  fx+=x;fz+=y;mz+=(xx-(rear?0:.012/(1+.45*q*q)))*y-zz*x
+  slip=Math.max(slip,Math.min(1.1,Math.max(0,(q-.74)*.86))*clamp(load/(m*2.2),0,1))
+ }
+ k.locked=sp>2&&k.brake>.12&&Math.abs(k.rim)<sp*.3
+ k.spin+=dt*k.rim/a.rad
+ k.frontSpin+=dt*U/.133
+ let nextRim=k.rim+(drive-reaction)*dt/inertia
+ k.rim=Math.sign(nextRim)*Math.max(0,Math.abs(nextRim)-dt*braking/inertia)
+ fx-=.61*a.cd*U*sp+m*g*road.grade*cosD
+ k.slip=mix(k.slip,slip,.1)
+ k.onKerb=kerb;k.grass=grass
+ k.ax=mix(k.ax,fx/m,.077);k.ay=mix(k.ay,fz/m,.079)
+ k.u+=dt*(fx/m+W*V)
+ k.v+=dt*(fz/m-W*U)
+ // The solid axle resists rotation most in a slow, tight corner.
+ // Standard mode also damps rotation when the rear starts to break away.
+ const gripYaw=mu*g/Math.max(4,speed)
+ const excess=Math.sign(W)*Math.max(0,Math.abs(W)-gripYaw*.93)
+ const slideDamping=clamp((Math.abs(k.slide)-.064)/.09,0,1)*clamp(sp/6,0,1)
+ const scrub=1.41+.017*speed+2.42/(1+(speed/10)**4)
+ const damping=assist?Math.max(scrub,2.3)+slideDamping*5.6:scrub
+ k.w+=dt*(mz/a.I-W*damping-(assist?excess*8:0))
+ if(sp<1.6){k.w*=.97;k.v*=.97}
+ if(Math.abs(k.u)<.055&&k.gas<.02&&!reversing&&Math.abs(k.v)<.08){k.u=k.rim=0}
+ k.h=angle(k.h+dt*k.w)
+ let ch=Math.cos(k.h),sh=Math.sin(k.h)
+ k.x+=(k.u*ch-k.v*sh)*dt;k.z+=(k.u*sh+k.v*ch)*dt
+ const {r,off,s}=t.locate(k.x,k.z,k.i)
+ let prev=mod(k.s,t.length),progress=mod(s,t.length)
+ let delta=mod(progress-prev+t.length/2,t.length)-t.length/2
+ k.off=off;k.i=r.i;k.s=s;k.trackDist+=delta
+ const limit=r.w+r.run-.69
+ if(Math.abs(off)>limit){
+  const sign=Math.sign(off),nx=-r.d*sign,nz=r.c*sign
+  k.x-=nx*(Math.abs(off)-limit+.018);k.z-=nz*(Math.abs(off)-limit+.018)
+  let along=nx*ch+nz*sh,across=nz*ch-nx*sh
+  let vn=k.u*along+k.v*across
+  if(vn>0){
+   k.u-=1.19*vn*along;k.v-=1.19*vn*across
+   k.u*=.95;k.v*=.83;k.w*=.57;k.rim*=.88;k.impact=Math.min(1,.11*vn)
+  }
+  if(!k.bad)signal='wall'
+  k.bad=true
+ }
+ if(Math.abs(off)>r.w+.95&&!k.bad){k.bad=true;signal='out'}
+ if(!k.started&&(k.gas>.05||sp>.11||reversing))k.started=true
+ if(k.started)k.clock+=dt
+ if(k.segment<2&&k.trackDist>t.length*(k.segment+1)/3){
+  k.segment++;k.split=k.clock-dt*clamp((k.trackDist-t.length*k.segment/3)/(delta||1),0,1);signal='split'
+ }
+ if(prev>t.length-.85&&progress<.85&&delta>0){
+  let remainder=clamp(progress/delta,0,1)*dt
+  if(k.trackDist>.94*t.length&&k.segment===2&&!k.bad&&k.clock>Math.min(18,t.length/50)){
+   k.last=k.clock-remainder;k.laps++;signal='lap'
+  }else signal='clean'
+  k.clock=remainder;k.bad=false;k.trackDist=progress;k.split=0;k.segment=0
+ }
+ return signal
+}
