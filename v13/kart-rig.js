@@ -1,0 +1,114 @@
+import * as T from './lib/three.module.min.js'
+import {GLTFLoader} from './lib/GLTFLoader.js'
+import {clamp} from './track.js'
+const V=T.Vector3,PI=Math.PI
+const filenames=['K270.glb','R125.glb']
+export async function loadKart(model){
+ const url=new URL(filenames[model],import.meta.url)
+ const file=await new GLTFLoader().loadAsync(url.href)
+ return file.scene
+}
+function dash(wheel,model){
+ const panel=document.createElement('canvas');panel.width=384;panel.height=176
+ const ctx=panel.getContext('2d'),screen=new T.CanvasTexture(panel)
+ screen.colorSpace=T.SRGBColorSpace;screen.anisotropy=4
+ const lcd=new T.Mesh(new T.PlaneGeometry(.142,.067),new T.MeshBasicMaterial({map:screen}))
+ lcd.position.set(0,.088,.039);wheel.add(lcd)
+ let prev=''
+ return k=>{
+  const speed=Math.round(Math.hypot(k.u,k.v)*3.6),rpm=Math.round(k.rpm/100)*100
+  const key=speed+'-'+rpm
+  if(key===prev)return
+  prev=key
+  ctx.fillStyle='#111a21';ctx.fillRect(0,0,384,176);ctx.textAlign='center'
+  ctx.fillStyle='#eff7f9';ctx.font='900 122px Arial';ctx.fillText(speed,105,134)
+  ctx.fillStyle='#b9c9d5';ctx.font='700 23px Arial';ctx.fillText('KM/H',106,161);ctx.fillText('R P M',289,130)
+  ctx.fillStyle='#d5fc28';ctx.font='700 52px Arial';ctx.fillText(rpm,289,99,164)
+  for(let i=0;i<18;i++){
+   ctx.fillStyle=i>=rpm/(model?14200:4200)*18?'#384852':i<13?'#c6fe29':i<16?'#ffac45':'#ff414e'
+   ctx.fillRect(6+i*20.9,7,17,13)
+  }
+  screen.needsUpdate=true
+ }
+}
+// Articulated sleeves preserve thickness as the hands move with the steering
+// wheel. Constrain the elbow to the outward half of the arm's reach circle.
+export function fitLimb(mesh,start,end,rest){
+ const current=end.clone().sub(start),length=rest.length(),a=rest.clone().normalize()
+ const q=new T.Quaternion().setFromUnitVectors(a,current.clone().normalize())
+ const t=current.length()/length-1,{x,y,z}=a
+ mesh.matrixAutoUpdate=false
+ mesh.matrix.set(1+t*x*x,t*x*y,t*x*z,0,t*y*x,1+t*y*y,t*y*z,0,t*z*x,t*z*y,1+t*z*z,0,0,0,0,1)
+ mesh.matrix.premultiply(new T.Matrix4().makeRotationFromQuaternion(q)).setPosition(start)
+ mesh.matrixWorldNeedsUpdate=true
+}
+export function rigParts(root){
+ const get=n=>{const o=root.getObjectByName(n);if(!o)throw Error(n);return o}
+ const wheels=['LF','RF','LR','RR'].map((n,i)=>{
+  const o=get('WHEEL_'+n)
+  return {o,p:o.position.clone(),side:i%2?1:-1,index:i}
+ })
+ const head=get('Helmet'),torso=get('Torso'),wheel=get('Steering'),rest=wheel.quaternion.clone()
+ const hiddenInCab=[get('Engine'),get('WHEEL_LR'),get('WHEEL_RR')]
+ const arms=['L','R'].map((name,i)=>{
+  const upper=get('Upper'+name),lower=get('Lower'+name),s=i?1:-1
+  const a=upper.position.clone(),b=lower.position.clone(),c=new V(.161*s,.468,-.169)
+  return {upper,lower,s,a,ab:b.clone().sub(a),bc:c.sub(b)}
+ })
+ const steerAxis=new V(0,0,1)
+ return {wheel,update(k,chase){
+  for(const part of hiddenInCab)part.visible=!!chase
+  head.visible=torso.visible=!!chase
+  head.rotation.z=k.ay*.008;head.rotation.y=-k.steer*.78;head.rotation.x=clamp(k.ax*.017,-.13,.13)
+  const lean=-k.ay*.0029;head.position.x=torso.position.x=lean
+  wheel.quaternion.copy(rest).multiply(new T.Quaternion().setFromAxisAngle(steerAxis,-k.steer*3.5))
+  wheel.updateMatrix()
+  for(const {upper,lower,s,a,ab,bc} of arms){
+   const wrist=new V(.161*s,.012,.026).applyMatrix4(wheel.matrix)
+   const shoulder=a.clone();shoulder.x+=lean
+   const line=wrist.clone().sub(shoulder),d=Math.max(.10,line.length());line.normalize()
+   const along=(ab.lengthSq()-bc.lengthSq()+d*d)/(2*d)
+   const out=new V(.79*s,-1,.47);out.addScaledVector(line,-out.dot(line)).normalize()
+   const elbow=shoulder.clone().addScaledVector(line,along).addScaledVector(out,Math.sqrt(Math.max(.0009,ab.lengthSq()-along*along)))
+   fitLimb(upper,shoulder,elbow,ab);fitLimb(lower,elbow,wrist,bc)
+  }
+  for(const {o,p,side,index} of wheels){
+   const rear=index>=2,a=k.spec
+   o.position.copy(p)
+   if(rear){
+    o.position.x+=side*a.setup.axle/2000
+    o.position.y+=.014*clamp(1-k.tyres[index].load/45,0,1)*clamp(Math.abs(k.ay)/3,0,1)
+   }
+   const steer=rear?0:Math.atan2(Math.sin(k.steer),Math.cos(k.steer)-.76*side*a.track*.5/a.L*Math.sin(k.steer))
+   o.rotation.set(-(rear?k.spin:k.frontSpin??k.spin),-steer,0,'YXZ')
+  }
+ }}
+}
+export function raceKart(scene,model,car,root,attach){
+ const base=new T.Group(),body=new T.Group()
+ base.name='vehicle';base.add(body);body.add(root);scene.add(base)
+ // Use baked vertex occlusion plus one lightweight shading model on mobile.
+ const mats=new Map()
+ root.traverse(o=>{
+  if(!o.isMesh)return
+  const mat=o.material
+  if(!mats.has(mat)){
+   const metal=mat.name==='Machined',gloss=mat.name==='Enamel'||mat.name==='Smoke iridium'
+   mats.set(mat,new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,
+    color:0xffffff,shininess:metal?40:gloss?72:15,specular:metal?0xa1aab4:gloss?0x555d68:0x202227}))
+  }
+  o.material=mats.get(mat)
+ })
+ for(const mat of mats.keys())mat.dispose()
+ const rig=rigParts(root),display=dash(rig.wheel,model)
+ const shade=new T.Mesh(new T.CircleGeometry(1,32),new T.MeshBasicMaterial({color:0x0a0c11,transparent:true,depthWrite:false,opacity:.59}))
+ shade.scale.set(.794,1.016,1);shade.rotation.x=-PI/2;shade.position.set(0,.021,-.05);base.add(shade)
+ const mod=car?attach(body,car):null
+ return {update(k,y,grade,chase){
+  base.position.set(k.x,y,k.z);base.rotation.set(grade,-k.h-PI/2,0,'YXZ')
+  body.rotation.z=.00064*k.ay
+  mod?.(chase,k)
+  if(car&&chase)return
+  rig.update(k,chase);display(k)
+ }}
+}
