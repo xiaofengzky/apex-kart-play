@@ -2,7 +2,8 @@ import {atmosphere} from './atmosphere.js'
 import {Software} from "./compat.js"
 import * as T from './lib/three.module.min.js'
 import {world,height,clamp,mix,PI,TAU} from './track.js'
-import {createKart,makeGhost} from './vehicle.js'
+import {raceKart,loadKart} from './kart-rig.js'
+import {createKart,makeGhost,attachModel} from './vehicle.js'
 const V=T.Vector3,up=new V(0,1,0)
 let seed=425
 function rng(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
@@ -335,7 +336,8 @@ function scenery(scene,t){
  for(let b of [asphalt,grass,stripe,shadow,rubber,banners,marker,arrows,city,...trees])b.end()
  finish(boxes,new T.BoxGeometry(1,1,1));finish(pipes,new T.CylinderGeometry(1,1,1,7))
 }
-export function makeScene(canvas,track,model,gl,car=null){
+export async function makeScene(canvas,track,model,gl,car=null){
+ const built=await loadKart(model).catch(error=>{console.warn('车模下载失败，启用轻量车模',error);return null})
  const renderer=gl?new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:false,powerPreference:'high-performance'}):new Software(canvas)
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(66,1,.037,840)
  scene.background=new T.Color(0xd6dee0);scene.fog=new T.FogExp2(0xd3dbe1,.00295)
@@ -345,7 +347,7 @@ export function makeScene(canvas,track,model,gl,car=null){
  let sun=new T.DirectionalLight(0xffedd2,2.12);sun.position.set(38,48,-32);scene.add(sun)
  if(track.user)placeTrack(scene,track,!gl);else scenery(scene,track)
  if(car&&!gl&&car.triangles>32000)throw Error("当前浏览器仅支持兼容模式，请使用 3.2 万面以内的车模。")
- let kart=createKart(scene,model,car),ghost=makeGhost(scene)
+ let kart=built?raceKart(scene,model,car,built,attachModel):createKart(scene,model,car),ghost=makeGhost(scene)
  let shadowPlanes=[]
  if(gl){
   renderer.shadowMap.type=T.PCFShadowMap
@@ -386,14 +388,14 @@ export function makeScene(canvas,track,model,gl,car=null){
   const bump=(k.grass?.024:k.onKerb?.019:.0019)*speed*(.48*Math.sin(k.trackDist*7.4)+.52*Math.sin(k.trackDist*11))+k.impact*.019*Math.sin(k.clock*86)
   let y=road.y+(k.s-road.s)*road.grade+bump+.0023*Math.sin(k.clock*2.23),grade=road.grade*Math.cos(k.h-road.h),chase=opts.perspective
   kart.update(k,y,grade,chase)
-  let offset=chase?3.54:.365,eye=chase?1.62:.845
+  let offset=chase?3.15:.315,eye=chase?1.48:.817
   const lerp=dt>0?1-Math.exp(-Math.min(.2,dt)*10):1
   pitch=mix(pitch,opts.motion?k.ax*.0049:0,lerp);roll=mix(roll,opts.motion?k.ay*-.0037:0,lerp)
   lean=mix(lean,opts.motion?clamp(k.ay*.0041,-.07,.07):0,lerp)
   let fov=(opts.fov||65)-(chase?6:0)+speed*3+Math.max(0,(1.42-camera.aspect)*28)
   camera.fov=fov;camera.updateProjectionMatrix()
   camera.position.set(k.x-ch*(offset+pitch)+sh*lean,y+eye-offset*grade,k.z-sh*(offset+pitch)-ch*lean)
-  camera.rotation.order='YXZ';camera.rotation.set((chase?-.232:-.223)+grade+pitch,-k.h-PI/2-(chase?-.038*k.w:.046*k.w),roll,'YXZ')
+  camera.rotation.order='YXZ';camera.rotation.set((chase?-.246:-.236)+grade+pitch,-k.h-PI/2-(chase?-.038*k.w:.046*k.w),roll,'YXZ')
   if(opts.replayCam===2){
    const p=track.at(Math.round(k.i/22)*22)
    let side=p.k>0?-1:1

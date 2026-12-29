@@ -11,7 +11,7 @@ import {makeSound} from './audio.js'
 const $=id=>document.getElementById(id)
 const tracks=[buildTrack(),buildTrack(1)]
 let drive,hardware,external={gas:0,brake:0,steer:0},playing,returnTo,group,reviewToken=0,failStore=false
-let opts={weather:0,light:0,mode:0,corner:0,fov:65,steering:0,pedal:0,vibrate:true,motion:true,ghost:true,model:0,layout:0,sensitivity:100,assist:1,quality:1,perspective:0,soundOn:true}
+let opts={weather:0,light:0,mode:0,corner:0,fov:65,steering:0,pedal:0,vibrate:true,motion:true,ghost:true,model:0,layout:0,sensitivity:100,tiltDead:3,tiltFull:40,assist:1,quality:1,perspective:0,soundOn:true}
 function get(key){try{return localStorage.getItem('apex25.'+key)}catch{}}
 function put(key,value){try{localStorage.setItem('apex25.'+key,value)}catch{}}
 try{Object.assign(opts,JSON.parse(get('opts')))}catch{}
@@ -83,8 +83,14 @@ function close(){
  if(!$('modPanel').hidden)$('modPanel').replaceChildren()
  if(status==='pause')resume()
 }
-const controls=['quality','assist','perspective','sensitivity','soundOn','fov','motion','steering','pedal','vibrate']
+const controls=['quality','assist','perspective','sensitivity','soundOn','fov','motion','steering','pedal','vibrate','tiltFull','tiltDead']
+function tiltUI(){
+ $('tiltTools').hidden=!opts.steering
+ $('tiltLockText').textContent=opts.tiltFull+'°'
+ $('tiltDeadText').textContent=opts.tiltDead+'°'
+}
 function prefs(){
+ tiltUI()
  for(let key of controls){
   if($(key).type==='checkbox')$(key).checked=opts[key]
   else $(key).value=opts[key]
@@ -92,11 +98,12 @@ function prefs(){
  $('pct').textContent=opts.sensitivity+'%';$('deg').textContent=opts.fov+'°'
  $('sensorInfo').textContent=navigator.vibrate?'':'当前浏览器无法提供震动反馈。'
  open('options','驾驶设置');hardware.resize()
+ if(opts.steering&&status==='menu')hardware.enable()
 }
 for(let key of controls)$(key).oninput=()=>{
  const prior=opts[key]
  opts[key]=$(key).type==='checkbox'?$(key).checked:Number($(key).value)
- if(key==='steering')hardware.enable()
+ tiltUI();if(key==='steering')hardware.enable()
  if(key==='assist'&&status==='pause'&&prior!==opts[key]){k.bad=true;if(k.drill)k.drill.invalid=true}
  $('pct').textContent=opts.sensitivity+'%';$('deg').textContent=opts.fov+'°';refresh()
  if(key==='assist'&&status==='pause'){run.start(k);run.cut=true;$('sensorInfo').textContent='切换辅助后，本圈不计成绩。'}
@@ -175,8 +182,10 @@ function input(){
  const key=(a,b)=>keys.has(a)||keys.has(b)
  let x=Number(key('ArrowRight','KeyD'))-Number(key('ArrowLeft','KeyA'))
  keyboardSteer+=clamp(x-keyboardSteer,-step*(x?3.3:5.6),step*(x?3.3:5.6))
- let r=opts.sensitivity*.01
- return {rate:r,gas:key('ArrowUp','KeyW')?1:Math.max(control.gas,external.gas),brake:key('ArrowDown','KeyS')||keys.has('Space')?1:Math.max(control.brake,external.brake),steer:clamp((keyboardSteer||control.steer||external.steer)*r,-1,1)}
+ const raw=keyboardSteer||control.steer||external.steer
+ const tilt=!!(opts.steering&&!raw&&$('steer').ptr==null&&external.tilt)
+ let r=tilt?1:opts.sensitivity*.01
+ return {rate:r,gas:key('ArrowUp','KeyW')?1:Math.max(control.gas,external.gas),brake:key('ArrowDown','KeyS')||keys.has('Space')?1:Math.max(control.brake,external.brake),tilt,steer:tilt?external.tilt:clamp(raw*r,-1,1)}
 }
 let thermoLast=-1000
 function updateHUD(ghost){
@@ -214,7 +223,7 @@ function updateHUD(ghost){
  $('rpm').style.transform='scaleX('+clamp(k.rpm/specs[k.model].red,0,1)+')'
  $('rpm').style.background=k.rpm>specs[k.model].red*.91?'#fd5c39':'var(--lime)'
  $('steer').querySelector('svg').style.transform='rotate('+(k.steer*3.6)+'rad)'
- $('steer').setAttribute('aria-valuenow',control.steer.toFixed(2))
+ $('steer').setAttribute('aria-valuenow',(control.steer||external.steer||external.tilt||0).toFixed(2))
  $('steer').querySelector('span').hidden=k.started
  $('wrong').hidden=!(Math.cos(angle(k.h-track.at(k.i).h))<-.38&&k.u>1)
  drawMap(ghost)
@@ -289,6 +298,7 @@ function newSession(looping=false){
  k=grid(track,opts,setups[opts.model]);drive=new Drive(k,track,opts);run.start(k);thermoLast=-1000;$('menu').hidden=true;$('play').hidden=false;$('loading').hidden=true;resume()
  scene.draw(k,opts,0);updateHUD()
  previousFrame=last=performance.now()
+ if(opts.steering&&looping!==true){toast('保持手机平稳，点「校正」可重设中位',2400);return}
  if(k.drill){if(looping!==true)toast('T'+(1+opts.corner)+' · 过弯自动重练，点复位可重来');return}
  toast(innerWidth<innerHeight?'横屏驾驶视野更宽':matchMedia('(pointer:coarse)').matches?(opts.pedal?'按住油门起步，向下滑减小力度':'右侧油门向上滑到底可全油门'):'按 W 或 ↑ 起步',3100)
 }
@@ -352,7 +362,7 @@ async function ensureScene(){
    scene?.release();scene=null
    let canvas=$('world')
    let gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'})
-   scene=(await import('./scene.js')).makeScene(canvas,track,opts.model,gl,modCar)
+   scene=await (await import('./scene.js')).makeScene(canvas,track,opts.model,gl,modCar)
    rendered=key
   }
 }

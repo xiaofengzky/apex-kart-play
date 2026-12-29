@@ -2,7 +2,22 @@
 // meshes, lights, alpha masks and cockpit, with a smaller internal frame buffer.
 import * as T from './lib/three.module.min.js'
 const light=new T.Vector3(38,48,-32).normalize(),unit=new T.Matrix4(),color=new T.Color()
-const cache=new WeakMap()
+const cache=new WeakMap(),moving=new WeakMap(),tint=new T.Color()
+// Moving meshes keep their vertex and triangle storage for the lifetime of
+// each GLB primitive. Reproject shared vertices just once per frame.
+function movingBatch(o,max,ps,m,mat){
+ let mem=moving.get(o)
+ if(!mem||mem.xyz.length!==ps.count*3||mem.batch.arr.length!==max/3*19){
+  const batch=newChunk(mat)
+  batch.arr=new Float32Array(max/3*19)
+  mem={batch,xyz:new Float32Array(ps.count*3)}
+  moving.set(o,mem)
+ }
+ mem.batch.tex=texture(mat.map)
+ const v=new T.Vector3()
+ for(let j=0;j<ps.count;j++)v.fromBufferAttribute(ps,j).applyMatrix4(m).toArray(mem.xyz,j*3)
+ return mem
+}
 function texture(map){
  if(!map?.image)return null
  let info=cache.get(map)
@@ -26,7 +41,8 @@ function meshToChunks(o,m,c,chunks,dynamic=false){
  const cv=cs
  let useLight=mat.isMeshLambertMaterial||mat.isMeshPhongMaterial||mat.isMeshStandardMaterial
  let m0=new T.Vector3(),m1=new T.Vector3(),m2=new T.Vector3()
- const convert=(a,i)=>a.fromBufferAttribute(ps,i).applyMatrix4(m)
+ const mem=dynamic?movingBatch(o,max,ps,m,mat):null
+ const convert=mem?(a,i)=>a.fromArray(mem.xyz,i*3):(a,i)=>a.fromBufferAttribute(ps,i).applyMatrix4(m)
  for(let j=0;j<max;j+=3){
   let a=ids?ids[j]:j,b=ids?ids[j+1]:j+1,d=ids?ids[j+2]:j+2
   convert(m0,a);convert(m1,b);convert(m2,d)
@@ -38,7 +54,7 @@ function meshToChunks(o,m,c,chunks,dynamic=false){
    brightness=.36+.12*ny*inv+.75*Math.max(0,(nx*light.x+ny*light.y+nz*light.z)*inv)
   }
   if(dynamic){
-   if(!batch){batch=newChunk(mat);chunks.push(batch)}
+   if(!batch){batch=mem.batch;chunks.push(batch)}
   }else{
    let cx=Math.floor((m0.x+m1.x+m2.x)/75),cz=Math.floor((m0.z+m1.z+m2.z)/75)
    let id=mat.id+' '+cx+' '+cz
@@ -51,9 +67,17 @@ function meshToChunks(o,m,c,chunks,dynamic=false){
    batch.rad=Math.max(dist,batch.rad)
   }
   color.copy(mat.color).multiply(c)
-  if(cv)color.multiply(new T.Color(cs.getX(a),cs.getY(a),cs.getZ(a)))
+  if(cv)color.multiply(tint.setRGB(cs.getX(a),cs.getY(a),cs.getZ(a)))
   color.multiplyScalar(brightness).convertLinearToSRGB()
   let arr=batch.arr
+  if(dynamic){
+   let k=j/3*19
+   arr[k++]=m0.x;arr[k++]=m0.y;arr[k++]=m0.z;arr[k++]=uv?.getX(a)||0;arr[k++]=uv?.getY(a)||0
+   arr[k++]=m1.x;arr[k++]=m1.y;arr[k++]=m1.z;arr[k++]=uv?.getX(b)||0;arr[k++]=uv?.getY(b)||0
+   arr[k++]=m2.x;arr[k++]=m2.y;arr[k++]=m2.z;arr[k++]=uv?.getX(d)||0;arr[k++]=uv?.getY(d)||0
+   arr[k++]=Math.min(color.r,1);arr[k++]=Math.min(color.g,1);arr[k++]=Math.min(color.b,1);arr[k]=mat.side===T.FrontSide?1:0
+   continue
+  }
   arr.push(m0.x,m0.y,m0.z,uv?.getX(a)||0,uv?.getY(a)||0,
     m1.x,m1.y,m1.z,uv?.getX(b)||0,uv?.getY(b)||0,
     m2.x,m2.y,m2.z,uv?.getX(d)||0,uv?.getY(d)||0,

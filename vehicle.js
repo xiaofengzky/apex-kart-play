@@ -211,7 +211,7 @@ export function makeGhost(scene){
  }
 }
 
-function attachModel(body,car){
+export function attachModel(body,car){
  const pivot=new T.Group(),obj=car.root.clone(true)
  pivot.add(obj);obj.rotateY(car.rotation*Math.PI/180)
  const bb=new T.Box3().setFromObject(pivot),center=bb.getCenter(new T.Vector3()),size=bb.getSize(new T.Vector3())

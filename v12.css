@@ -176,3 +176,10 @@ select{appearance:none;max-width:65%;padding:0 30px 0 10px;background:#2b3239 ur
 #pedals button{position:relative}
 #pedals button.down[data-amount] i{opacity:0}
 #pedals button.down[data-amount]::after{content:attr(data-amount);position:absolute;top:21%;font:700 clamp(14px,2vw,21px) system-ui;font-variant-numeric:tabular-nums}
+
+#tiltTools{grid-column:1/-1;background:#0b1016b5;border-radius:12px;padding:2px 12px 10px}
+#tiltTools:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 18px}
+#tiltTools .strip{grid-column:1/-1;flex-wrap:nowrap;font-size:14px;color:#cbd4de;padding-top:8px}
+#overlay #sensorInfo{font-size:14px;color:#d5fc35;font-variant-numeric:tabular-nums}
+#hud #zero{font-size:14px;left:calc(var(--m) + max(21vw,16vh));bottom:var(--bot)}
+@media(orientation:portrait){#hud #zero{left:var(--m);bottom:30%}}

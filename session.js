@@ -87,12 +87,13 @@ export function replayPose(t,model,record){
   let l=0,h=p.length-1
   while(h-l>1){let m=(l+h)>>1;if(p[m][0]<=time)l=m;else h=m}
   let a=p[l],b=p[h],f=clamp((time-a[0])/(b[0]-a[0]||1),0,1)
+  if(time>=record.time)f=1
   if(Math.hypot(b[1]-a[1],b[2]-a[2])>5)f=f<1?0:1
   const v=(n,def=0)=>mix(a[n]??def,b[n]??def,f)
   k.i=f<.5?a[5]:b[5];k.x=v(1);k.z=v(2);k.h=a[3]+angle(b[3]-a[3])*f
   k.clock=time;k.s=t.locate(k.x,k.z,k.i).s;k.trackDist=k.s
   k.u=v(14,v(6)/3.6);k.v=v(15);k.gas=v(7);k.brake=v(8);k.steer=v(9);k.ay=v(10)*9.81;k.ax=v(11)*9.81
-  k.rpm=v(12,k.spec.idle);k.w=v(13);k.spin=v(16,time*40);k.rim=k.u;k.engine=v(17,58);k.slip=v(18)
+  k.rpm=v(12,k.spec.idle);k.w=v(13);k.spin=v(16,time*40);k.frontSpin=k.spin;k.rim=k.u;k.engine=v(17,58);k.slip=v(18)
   Object.assign(k.env,{time:v(19,time),rain:v(20),water:v(21),roadTemp:v(22,30),cloud:v(23),wet:v(24)})
   for(let i=0;i<4;i++)k.tyres[i].load=v(25+i,250)
   k.onKerb=!!a[29];k.grass=!!a[30];k.locked=!!a[31];k.impact=v(32)

@@ -1,3 +1,4 @@
+import {tiltLock} from './steering.js'
 import {conditions,surface} from './conditions.js'
 import {tune,tyres,heat} from './dynamics.js'
 import {angle,clamp,mod,mix} from './track.js'
@@ -20,7 +21,7 @@ export function reset(t,model=0,index=0,config){
  const spec=tune(specs[model],model,config)
  const r=t.at(index)
  return {env:conditions(),engine:38,power:1,slide:0,transfer:0,model,spec,tyres:tyres(spec,model),twist:0,locked:0,x:r.x,z:r.z,h:r.h,u:0,v:0,w:0,rim:0,rpm:specs[model].idle,ax:0,ay:0,steer:0,gas:0,brake:0,slip:0,
- i:r.i,off:0,s:r.s,trackDist:0,onKerb:false,grass:false,impact:0,loads:[0,0,0,0],spin:0,clock:0,started:false,bad:index!==0,split:0,last:null,laps:0,segment:0}
+ i:r.i,off:0,s:r.s,trackDist:0,onKerb:false,grass:false,impact:0,loads:[0,0,0,0],spin:0,frontSpin:0,clock:0,started:false,bad:index!==0,split:0,last:null,laps:0,segment:0}
 }
 export function recover(t,k){
  const {i,model,laps,clock,last,tyres,spec,engine,env}=k
@@ -42,10 +43,13 @@ export function advance(t,k,input,assist=true){
  let max=clamp(.023+1.61*a.mu*g*a.L/(9+U*U),.063,.50)
  // Pro provides full mechanical lock. Countersteering in standard mode
  // has extra travel proportional to the measured rear slip angle.
- if(!assist)max=.5
+ if(input.tilt)max=tiltLock(sp,a,pavement)
+ else if(!assist)max=.5
  else if(input.steer*k.slide>0)max=Math.min(.5,max+.64*Math.abs(k.slide))
+ // Reserve some extra lock to unwind an existing slide. No automatic steering.
+ if(input.tilt&&input.steer*k.slide>0)max=Math.min(.5,max+Math.min(.13,.32*Math.max(0,Math.abs(k.slide)-.055)))
  let desired=input.steer*max
- let slew=(!assist?3.25:sp<6?2.6:1.64)*(input.rate||1)
+ let slew=(input.tilt?clamp(max*9,.68,2.8):!assist?3.25:sp<6?2.6:1.64)*(input.rate||1)
  k.steer+=clamp((desired-k.steer)*.102,-dt*slew,dt*slew)
  k.gas=mix(k.gas,input.gas,dt*15)
  k.brake=mix(k.brake,input.brake,dt*23)
@@ -94,13 +98,15 @@ export function advance(t,k,input,assist=true){
   let tyre=k.tyres[n],load=F[n]
   // Relaxation length stabilizes the first moments of turn-in / unloading.
   tyre.alpha=(tyre.alpha||0)+(alpha-(tyre.alpha||0))*clamp(dt*Math.max(sp,4)/(rear?.24:.18),0,1)
-  let peak=pavement*tyre.grip*a.mu*(rear?1.07:1)*load*clamp(1.098-.098*load/(weight*.25),.78,1.16)*(dirt?.39:curb?.81-.28*e.wet:1)
+  let peak=pavement*tyre.grip*a.mu*(rear?1.11:1)*load*clamp(1+(rear?.074:.098)*(1-load/(weight*.25)),.78,1.16)*(dirt?.39:curb?.81-.28*e.wet:1)
   // Single rigid rear axle. Slip ratio shared via rim speed, not per-wheel speed.
   let ratio=rear?(k.rim-vu)/Math.max(Math.abs(vu),5.2):0
-  let sx=ratio*7.1,sy=-tyre.alpha*a.B*tyre.stiff*(rear?1.09:1)
+  let sx=ratio*7.1,sy=-tyre.alpha*a.B*tyre.stiff*(rear?1.13:1)
   let q=Math.sqrt(sx*sx+sy*sy)+1e-7
   let gain=peak*Math.sin(1.37*Math.atan(q))/q
-  gain*=1-(rear?.145:.09)*clamp((q-2.55)/4,0,1)
+  // Keep the rear force shoulder progressive as combined slip grows.
+  const falloff=clamp((q-2.35)/4.7,0,1)
+  gain*=1-(rear?.085:.09)*falloff*falloff*(3-2*falloff)
   if(rear&&k.brake>.15&&sp>2)gain*=1-.095*clamp((-ratio-.3)*1.7,0,1)
   let tireX=sx*gain,tireY=sy*gain
   let work=Math.abs(tireY*vv)+(rear?Math.abs(tireX*(k.rim-vu)):0)
@@ -108,11 +114,12 @@ export function advance(t,k,input,assist=true){
   if(rear)reaction+=tireX
   tireX-=load*(dirt?.136:.016+.012*e.wet+.038*e.puddle)*Math.tanh(vu*2)
   let x=tireX*c-tireY*s,y=tireX*s+tireY*c
-  fx+=x;fz+=y;mz+=xx*y-zz*x
+  fx+=x;fz+=y;mz+=(xx-(rear?0:.012/(1+.45*q*q)))*y-zz*x
   slip=Math.max(slip,Math.min(1.1,Math.max(0,(q-.74)*.86))*clamp(load/(m*2.2),0,1))
  }
  k.locked=sp>2&&k.brake>.12&&Math.abs(k.rim)<sp*.3
  k.spin+=dt*k.rim/a.rad
+ k.frontSpin+=dt*U/.133
  let nextRim=k.rim+(drive-reaction)*dt/inertia
  k.rim=Math.sign(nextRim)*Math.max(0,Math.abs(nextRim)-dt*braking/inertia)
  fx-=.61*a.cd*U*sp+m*g*road.grade*cosD
@@ -121,7 +128,11 @@ export function advance(t,k,input,assist=true){
  k.ax=mix(k.ax,fx/m,.077);k.ay=mix(k.ay,fz/m,.079)
  k.u+=dt*(fx/m+W*V)
  k.v+=dt*(fz/m-W*U)
- k.w+=dt*(mz/a.I-W*(assist?2.5:.57))
+ // Standard mode damps yaw beyond available lateral grip. Pro keeps
+ // the passive damping only. The road's shape never enters this term.
+ const gripYaw=a.mu*pavement*g/Math.max(4,sp)
+ const excess=Math.sign(W)*Math.max(0,Math.abs(W)-gripYaw*.93)
+ k.w+=dt*(mz/a.I-W*(assist?2.5:.65+.034*sp)-(assist?excess*5.5:0))
  if(sp<1.6){k.w*=.97;k.v*=.97}
  if(Math.abs(k.u)<.055&&k.gas<.02&&!reversing&&Math.abs(k.v)<.08){k.u=k.rim=0}
  k.h=angle(k.h+dt*k.w)

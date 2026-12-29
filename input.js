@@ -1,37 +1,46 @@
+import {LeanFilter,screenLean} from './steering.js'
 import {clamp} from './track.js'
 export function pedalValue(y,rect,legacy,start){
  return clamp(legacy?1-(y-start)/(.72*rect.height):(.92-(y-rect.top)/rect.height)/.84,0,1)
 }
 const $=id=>document.getElementById(id)
 export function devices(opts,put,toast,actions){
- let neutral=null,reading=null,tilt=0,last=0,orientation=0,previous=[],lastPulse=0,permission=false
+ let previous=[],lastPulse=0,permission=false,epoch=0
+ const lean=new LeanFilter()
+ let lastUI=-Infinity
  function orient(ev){
-  if(ev.gamma==null||ev.beta==null)return
-  const dir=screen.orientation?.angle??window.orientation??0
-  if(orientation!==dir){neutral=null;orientation=dir}
-  const r=Math.PI/180,b=ev.beta*r,g=ev.gamma*r,d=dir*r
-  // Project gravity onto the current screen's horizontal axis.
-  const x=Math.sin(g)*Math.cos(b)*Math.cos(d)+Math.sin(b)*Math.sin(d)
-  reading=Math.asin(clamp(x,-1,1))/r
-  neutral??=reading;last=performance.now()
-  let a=reading-neutral
-  tilt=Math.sign(a)*clamp((Math.abs(a)-1.2)/28,0,1)
+  if(!opts.steering||!Number.isFinite(ev.gamma)||!Number.isFinite(ev.beta))return
+  const dir=screen.orientation?.angle??window.orientation??0,now=performance.now()
+  lean.push(screenLean(ev.beta,ev.gamma,dir),dir,now)
+  if(now-lastUI>70&&!$('options').hidden&&!$('overlay').hidden){
+   const demand=Math.round(100*lean.read(now,opts))
+   $('sensorInfo').textContent=lean.zero==null?'保持手机平稳，正在校正…':'倾角 '+lean.deg.toFixed(1)+'°　转向 '+demand+'%　·　点「校正」重设中位'
+   lastUI=now
+  }
  }
- function calibrate(){neutral=reading;tilt=0;toast('已校正方向',1100)}
- $('zero').onclick=calibrate
+ function calibrate(){
+  lean.reset()
+  if(actions.live())toast('请平稳握住手机片刻，重新校正中位',950)
+ }
+ $('zero').onclick=$('centerTilt').onclick=calibrate
  async function enable(){
   const info=$('sensorInfo')
-  if(!opts.steering){removeEventListener('deviceorientation',orient);neutral=null;return}
+  const id=++epoch
+  lean.reset()
+  removeEventListener('deviceorientation',orient)
+  if(!opts.steering){info.textContent='';return}
   try{
    let sensor=window.DeviceOrientationEvent
    if(!sensor||!window.isSecureContext)throw Error()
    if(!permission&&sensor.requestPermission&&await sensor.requestPermission()!=='granted')throw Error()
-   permission=true;neutral=null;last=0
+   if(id!==epoch)return
+   permission=true
    addEventListener('deviceorientation',orient)
    info.textContent='将手机保持在习惯的驾驶角度。可点校正重新设为正中。'
-   setTimeout(()=>{if(opts.steering&&!last){info.textContent='没有收到方向数据，已回退到滑动转向。';if(actions.live())toast(info.textContent)}},2200)
+   setTimeout(()=>{if(id===epoch&&opts.steering&&!Number.isFinite(lean.last)){info.textContent='暂未收到方向数据，可用左侧方向盘滑动转向。';if(actions.live())toast(info.textContent)}},2200)
   }catch{
-   opts.steering=0;$('steering').value=0
+   if(id!==epoch)return
+   opts.steering=0;$('steering').value=0;put('opts',JSON.stringify(opts));$('tiltTools').hidden=true
    info.textContent='无法读取方向传感器，已改用滑动转向。'
    if(actions.live())toast(info.textContent)
   }
@@ -47,9 +56,13 @@ export function devices(opts,put,toast,actions){
    previous[i]=down
   }
   let v=pad?.axes[0]||0,axis=Math.sign(v)*clamp((Math.abs(v)-.07)/.93,0,1)
-  const active=!!opts.steering&&last>0&&performance.now()-last<1400
+  const now=performance.now(),active=!!opts.steering&&now-lean.last<450
+  if(active&&now-lastUI>80){
+   $('zero').textContent=lean.zero==null?'握稳校正中…':'校正 · '+Math.round(lean.deg)+'°'
+   lastUI=now
+  }
   $('zero').hidden=!active
-  return {steer:axis||(active?tilt:0),gas:Math.max(b(7),b(0)),brake:Math.max(b(6),b(1))}
+  return {steer:axis,tilt:active?lean.read(now,opts):0,gas:Math.max(b(7),b(0)),brake:Math.max(b(6),b(1))}
  }
  function haptics(k){
   let now=performance.now()
@@ -91,5 +104,5 @@ export function devices(opts,put,toast,actions){
  $('padSize').oninput=e=>{(pad[sel]??={}).size=+e.target.value;resize()}
  $('resetPad').onclick=()=>{pad=opts.pad={};resize()}
  addEventListener('resize',resize)
- return {enable,read,haptics,resize}
+ return {enable,read,haptics,resize,calibrate}
 }
