@@ -1,0 +1,137 @@
+import {clamp,angle,mix,mod} from './track.js'
+import {reset,step} from './physics.js'
+import {conditions} from './conditions.js'
+import {point} from './runs.js'
+export const labels=['静止发车','飞行圈','单弯练习']
+export function grid(track,opts,cfg){
+ const mode=opts.mode,corner=track.turns[opts.corner]??0
+ const offset=mode===2?Math.min(42,track.length*.21):Math.min(62,track.length*.25)
+ let i=mode===0?0:mod((mode===2?corner:0)-Math.round(offset/track.ds),track.n)
+ let k=reset(track,opts.model,i,cfg)
+ k.env=conditions(opts.weather,opts.light)
+ if(mode){
+  let vmax=k.model?19:14
+  for(let j=0;j<75;j++){
+   let p=track.at(i+j)
+   vmax=Math.min(vmax,Math.sqrt((opts.weather>=2?4.7:7.1)/(.00001+Math.abs(p.k))+Math.max(0,j*track.ds-6)*4.5))
+  }
+  k.rim=k.u=vmax;k.rpm=Math.max(k.spec.idle,k.u/k.spec.rad*k.spec.ratio*9.5493)
+  k.engine=68
+  for(let t of k.tyres)t.core=t.temp=t.optimal-9
+  k.started=true
+ }
+ if(mode===2){
+  k.bad=false
+  k.drill={total:Math.round(offset/track.ds)*track.ds+Math.min(36,track.length*.19),corner,elapsed:0,distance:0,invalid:false}
+ }
+ k.outlap=mode===1
+ return k
+}
+export function drillTick(k,d,old,action){
+ if(!d)return false
+ // Use a separate stopwatch even if the chosen corner straddles the finish.
+ d.elapsed+=step
+ const dx=action==='clean'||action==='lap'?k.trackDist-old.s+old.length:k.trackDist-old.dist
+ d.distance+=dx
+ if(k.bad||action==='wall'||action==='out')d.invalid=true
+ if(d.distance<d.total)return false
+ d.elapsed-=step*clamp((d.distance-d.total)/(dx||1),0,1)
+ return true
+}
+export function boxCopy(k){
+ return {...k,loads:k.loads.slice(),tyres:k.tyres.map(z=>({...z})),env:{...k.env},drill:k.drill?{...k.drill}:null}
+}
+// 10 Hz ring, bounded independently of the session duration.
+export class Drive{
+ constructor(k,t,opts){
+  this.key=[t.code??opts.layout,k.model].join('.')
+  this.track=t
+  this.tape=[point(k,0,0)]
+  this.ring=[];this.stamp=Date.now();this.meta={setup:k.spec.setup,weather:opts.weather,light:opts.light,mode:opts.mode,corner:opts.corner}
+  this.saveState(k)
+ }
+ saveState(k){
+  this.ring.push({k:boxCopy(k),length:this.tape.length,marks:this.track.marks?.slice()})
+  if(this.ring.length>51)this.ring.shift()
+ }
+ record(k,action){
+  const t=k.env.time
+  if(t-this.tape.at(-1)[0]>=.049||action==='lap'||action==='clean'){
+   this.tape.push(point(k,t,k.s))
+   if(t-this.ring.at(-1).k.env.time>=.099)this.saveState(k)
+  }
+ }
+ rewind(k){
+  if(!this.ring.length||k.env.time<.25)return null
+  const first=this.ring[0]
+  const result=boxCopy(first.k)
+  this.tape.length=first.length
+  if(first.marks)this.track.marks.set(first.marks)
+  result.bad=true
+  if(result.drill)result.drill.invalid=true
+  result.laps=k.laps;result.last=k.last
+  result.outlap=false
+  this.ring=[];this.saveState(result)
+  return result
+ }
+ snapshot(k){
+  let pts=this.tape.slice()
+  if(k.env.time>pts.at(-1)[0]+.001)pts.push(point(k,k.env.time,k.s))
+  return {...this.meta,time:pts.at(-1)[0],points:pts,session:true,stamp:this.stamp,laps:k.laps,key:this.key}
+ }
+}
+export function replayPose(t,model,record){
+ const k=reset(t,model,0,record.setup),p=record.points
+ k.env=conditions(record.weather,record.light)
+ return time=>{
+  let l=0,h=p.length-1
+  while(h-l>1){let m=(l+h)>>1;if(p[m][0]<=time)l=m;else h=m}
+  let a=p[l],b=p[h],f=clamp((time-a[0])/(b[0]-a[0]||1),0,1)
+  if(time>=record.time)f=1
+  if(Math.hypot(b[1]-a[1],b[2]-a[2])>5)f=f<1?0:1
+  const v=(n,def=0)=>mix(a[n]??def,b[n]??def,f)
+  k.i=f<.5?a[5]:b[5];k.x=v(1);k.z=v(2);k.h=a[3]+angle(b[3]-a[3])*f
+  k.clock=time;k.s=t.locate(k.x,k.z,k.i).s;k.trackDist=k.s
+  k.u=v(14,v(6)/3.6);k.v=v(15);k.gas=v(7);k.brake=v(8);k.steer=v(9);k.ay=v(10)*9.81;k.ax=v(11)*9.81
+  k.rpm=v(12,k.spec.idle);k.w=v(13);k.spin=v(16,time*40);k.frontSpin=k.spin;k.rim=k.u;k.engine=v(17,58);k.slip=v(18)
+  Object.assign(k.env,{time:v(19,time),rain:v(20),water:v(21),roadTemp:v(22,30),cloud:v(23),wet:v(24)})
+  for(let i=0;i<4;i++)k.tyres[i].load=v(25+i,250)
+  k.onKerb=!!a[29];k.grass=!!a[30];k.locked=!!a[31];k.impact=v(32)
+  return k
+ }
+}
+// No network. A transaction updates the session atomically. Keep 30 laps
+// and five complete saved runs per vehicle/layout; cap the global archive.
+let promise
+function db(){
+ return promise??=new Promise((resolve,reject)=>{
+  const req=indexedDB.open('apex12-local',1)
+  req.onupgradeneeded=()=>{let store=req.result.createObjectStore('sessions',{keyPath:'id'});store.createIndex('group','group')}
+  req.onerror=()=>reject(req.error);req.onsuccess=()=>resolve(req.result)
+ })
+}
+export async function remember(group,item){
+ const d=await db()
+ return new Promise((resolve,reject)=>{
+  const tx=d.transaction('sessions','readwrite'),s=tx.objectStore('sessions')
+  tx.oncomplete=()=>resolve(true);tx.onabort=()=>reject(tx.error)
+  const id=group+'|'+(item.session?'S':'L')+'|'+item.stamp
+  s.put({id,group,item})
+  let req=s.getAllKeys()
+  req.onsuccess=()=>{
+   let keys=req.result.filter(x=>x.startsWith(id.slice(0,id.lastIndexOf('|')+1)))
+   const cap=item.session?5:30
+   keys.slice(0,Math.max(0,keys.length-cap)).forEach(x=>s.delete(x))
+   let all=req.result.sort((a,b)=>Number(b.split('|').at(-1))-Number(a.split('|').at(-1)))
+   all.slice(130).forEach(x=>s.delete(x))
+  }
+ })
+}
+export async function recall(group){
+ const d=await db()
+ return new Promise((resolve,reject)=>{
+  const req=d.transaction('sessions').objectStore('sessions').index('group').getAll(group)
+  req.onerror=()=>reject(req.error)
+  req.onsuccess=()=>resolve(req.result.map(e=>e.item).sort((a,b)=>b.stamp-a.stamp))
+ })
+}
