@@ -1,0 +1,159 @@
+#menu{isolation:isolate}
+#showroom{
+ position:absolute;inset:0;width:100%;height:100%;
+ opacity:0;transition:opacity .22s;cursor:grab;touch-action:none;z-index:0;
+}
+#showroom:active{cursor:grabbing}
+#menu.showroom-ready{
+ background:#7e8a94;
+ padding:max(14px,2.4vh,env(safe-area-inset-top)) max(2.8vw,env(safe-area-inset-left),env(safe-area-inset-right)) max(14px,2.2vh,env(safe-area-inset-bottom));
+}
+#menu.showroom-ready #showroom{opacity:1}
+/* Only subtle top/bottom edge scrims for button legibility; keep the entire middle 70% crystal clear. */
+#menu.showroom-ready:before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+ background:
+  linear-gradient(180deg,rgba(14,20,25,.58) 0%,rgba(14,20,25,.22) 11%,transparent 21%,transparent 79%,rgba(14,20,25,.32) 89%,rgba(14,20,25,.76) 100%);
+}
+#menu>header,#menu>.hero,#menu>#garage{position:relative;z-index:2;pointer-events:none}
+#menu>header button,#menu>.hero button,#menu>#garage button{pointer-events:auto}
+#menu.showroom-ready .brand{text-shadow:0 2px 10px rgba(0,0,0,.55)}
+
+/* Compact top-left track & session pill dock when 3D showroom is active (removes giant center-blocking title). */
+#menu.showroom-ready .hero{
+ margin:10px 0 auto 0;
+ align-items:flex-start;
+}
+#menu.showroom-ready .hero .eyebrow,
+#menu.showroom-ready .hero h1{
+ display:none;
+}
+#menu.showroom-ready .racebar{
+ background:rgba(16,22,28,.74);
+ border:1px solid rgba(255,255,255,.22);
+ border-radius:14px;
+ padding:6px 12px;
+ gap:14px;
+ backdrop-filter:blur(12px);
+ box-shadow:0 6px 20px rgba(0,0,0,.22);
+}
+#menu.showroom-ready #course{
+ gap:8px;padding:0;text-shadow:none;
+}
+#menu.showroom-ready #course strong,
+#menu.showroom-ready #conditions strong{
+ font-size:clamp(13px,1.55vh,16px);letter-spacing:.02em;
+}
+#menu.showroom-ready #course small,
+#menu.showroom-ready #conditions small{
+ font-size:clamp(11px,1.25vh,13px);margin-top:2px;color:#cfd9e0;letter-spacing:.01em;
+}
+#menu.showroom-ready .pin,
+#menu.showroom-ready #conditions>svg:first-child{
+ width:18px;height:18px;align-self:center;
+}
+#menu.showroom-ready #conditions{
+ gap:8px;padding-left:14px;border-left:1px solid rgba(255,255,255,.22);text-shadow:none;
+}
+#menu.showroom-ready .racebar .edit{
+ width:24px;height:24px;padding:5px;margin-left:2px;
+ background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.28);
+}
+
+/* Sleeker low-profile bottom selector bar so karts & paddock stands stay completely unobstructed. */
+#menu.showroom-ready #garage{padding-top:0;gap:1.4vw}
+#menu.showroom-ready .vehicles{gap:clamp(6px,.75vw,12px)}
+#menu.showroom-ready .vehicles button,
+#menu.showroom-ready .vehicles button[aria-pressed=true]{
+ height:clamp(60px,8.8vh,86px);
+ border-radius:11px;
+ background:linear-gradient(110deg,rgba(18,24,29,.84),rgba(22,28,34,.78));
+ border-color:rgba(255,255,255,.28);
+}
+#menu.showroom-ready .vehicles button[aria-pressed=true]{
+ background:linear-gradient(115deg,rgba(52,63,20,.92),rgba(24,30,17,.90));
+ border-color:var(--lime);
+}
+#menu.showroom-ready .vehicles b,
+#menu.showroom-ready .vehicles .tag{
+ font-size:clamp(20px,2.1vw,34px);
+}
+#menu.showroom-ready .vehicles button span{
+ font-size:clamp(11px,1.05vw,15px);
+}
+#menu.showroom-ready .go{
+ height:clamp(60px,8.8vh,86px);
+ font-size:clamp(19px,2.4vh,28px);
+ box-shadow:0 6px 20px rgba(0,0,0,.28);
+}
+#menu.showroom-ready #record{
+ margin-bottom:5px;font-size:13px;color:#f2f7fa;
+ text-shadow:0 1px 6px rgba(0,0,0,.75);
+}
+
+/* Top-right showroom camera controls aligned on the same row as the compact top-left racebar. */
+#showroomTools{
+ position:absolute;right:max(2.8vw,env(safe-area-inset-right));top:calc(max(14px,2.4vh,env(safe-area-inset-top)) + 58px);z-index:4;
+ display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto;
+}
+#showroomTools button{
+ font-size:12px;font-weight:700;padding:7px 12px;border-radius:18px;
+ background:rgba(16,22,28,.76);border:1px solid rgba(255,255,255,.26);
+ color:#edf4f8;backdrop-filter:blur(10px);white-space:nowrap;
+ box-shadow:0 4px 12px rgba(0,0,0,.18);
+}
+#showroomTools button.active{
+ color:#111509;background:var(--lime);border-color:var(--lime);
+}
+#showroomTools button.verstappen{
+ background:linear-gradient(120deg,rgba(15,28,58,.90),rgba(34,20,38,.88));
+ border-color:#f4c531;
+ color:#ffe680;
+}
+
+@media(max-width:960px) and (orientation:landscape){
+ #menu.showroom-ready .racebar{padding:5px 9px;gap:9px}
+ #menu.showroom-ready #course strong,#menu.showroom-ready #conditions strong{font-size:12px}
+ #menu.showroom-ready #course small,#menu.showroom-ready #conditions small{font-size:10px}
+ #menu.showroom-ready .racebar .edit{display:none}
+ #showroomTools{top:calc(max(14px,2.4vh,env(safe-area-inset-top)) + 48px);gap:4px}
+ #showroomTools button{font-size:11px;padding:5px 9px}
+}
+@media(max-height:620px) and (orientation:landscape){
+ #showroomTools{top:calc(max(14px,2.4vh,env(safe-area-inset-top)) + 49px)}
+}
+@media(max-width:550px){
+ #menu header #snd{display:flex}
+}
+@media(orientation:portrait){
+ #menu.showroom-ready{
+  padding:max(12px,2vh,env(safe-area-inset-top)) 4vw max(12px,2vh,env(safe-area-inset-bottom));
+ }
+ #menu.showroom-ready:before{
+  background:linear-gradient(180deg,rgba(14,20,25,.66) 0%,rgba(14,20,25,.24) 16%,transparent 26%,transparent 70%,rgba(14,20,25,.42) 82%,rgba(14,20,25,.84) 100%);
+ }
+ #menu.showroom-ready .hero{
+  flex:0 0 auto;width:100%;margin:8px 0 auto 0;transform:none;
+ }
+ #menu.showroom-ready .racebar{
+  width:100%;margin-top:0;padding:7px 10px;gap:8px;justify-content:space-between;
+ }
+ #menu.showroom-ready #conditions{padding-left:8px}
+ #menu.showroom-ready .vehicles button,
+ #menu.showroom-ready .vehicles button[aria-pressed=true]{
+  height:clamp(50px,7.4vh,72px);
+ }
+ #menu.showroom-ready .go{height:clamp(46px,7vh,64px);font-size:20px}
+ #showroomTools{
+  top:calc(max(12px,2vh,env(safe-area-inset-top)) + 104px);
+  left:4vw;right:4vw;justify-content:center;gap:5px;
+ }
+ #showroomTools button{font-size:11px;padding:5px 8px}
+}
+@media(max-height:490px) and (orientation:landscape){
+ #showroomTools{top:calc(max(12px,2vh) + 46px)}
+ #showroomTools button{font-size:11px;padding:4px 8px}
+ #menu.showroom-ready .vehicles button,
+ #menu.showroom-ready .vehicles button[aria-pressed=true],
+ #menu.showroom-ready .go{height:clamp(48px,13vh,64px)}
+}

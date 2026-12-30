@@ -1,16 +1,18 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<base href="./v17/">
+<base href="./v19.2/">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#101210">
-<title>APEX KART V17 · 卡丁车模拟器</title>
+<title>APEX KART V19.2 · 卡丁车模拟器</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect fill='%23101210' width='40' height='40' rx='8'/%3E%3Cpath fill='%23d5ff21' d='m2 30 18-21h12l5 21h-9l-3-15-12 15z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="./style.css">
-<link rel="preload" as="image" href="./cover.webp">
 <link rel="stylesheet" href="./v12.css">
 <link rel="stylesheet" href="./v17.css">
+<link rel="stylesheet" href="./v19.css">
+<meta name="apex-cars" content="206,125,kz,driver,driver_ver,driver_ver_nl,driver_ver_gold">
+<meta name="apex-personal" content="HIKC-125">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
@@ -36,8 +38,9 @@
  </defs>
 </svg>
 <main id="menu">
+ <canvas id="showroom" aria-hidden="true"></canvas>
  <header>
-  <div class="brand"><svg viewBox="0 0 58 31"><path fill="currentColor" d="M0 30 21 1h15l7 29H31L27 9 12 30zm21-2 5-7 1.6 7zm25 2L39 1h8l7 29z"/></svg>APEX <b>KART</b><span class="version">V17</span></div>
+  <div class="brand"><svg viewBox="0 0 58 31"><path fill="currentColor" d="M0 30 21 1h15l7 29H31L27 9 12 30zm21-2 5-7 1.6 7zm25 2L39 1h8l7 29z"/></svg>APEX <b>KART</b><span class="version">V19.2</span></div>
   <nav><button class="tool" id="desk"><svg><use href="#data"/></svg>复盘</button><button class="tool" id="mods"><svg><use href="#plus"/></svg>MOD</button><button class="tool" id="setup"><svg><use href="#wrench"/></svg>调校</button><button class="round" id="snd" aria-label="切换音效"><svg><use href="#sound"/></svg></button><button class="round" id="prefs" aria-label="驾驶设置"><svg><use href="#settings"/></svg></button><button class="round fullscreen" aria-label="全屏"><svg><use href="#full"/></svg></button></nav>
  </header>
  <div class="hero">
@@ -50,7 +53,7 @@
   <div class="vehicles" role="group" aria-label="选择车型">
    <button data-model="0"><i class="tag">FUN</i><span>娱乐车<b>270 <small>cc</small></b></span><svg><use href="#check"/></svg></button>
    <button data-model="2"><i class="tag">4T</i><span>四冲竞技<b>206 <small>cc</small></b></span><svg><use href="#check"/></svg></button>
-   <button data-model="1"><i class="tag">2T</i><span><span id="raceName">HIKC 125</span><b>125 <small>cc</small></b></span><svg><use href="#check"/></svg></button>
+   <button data-model="1"><i class="tag">2T</i><span><span id="raceName">单速竞技</span><b>125 <small>cc</small></b></span><svg><use href="#check"/></svg></button>
    <button data-model="3"><i class="tag">KZ</i><span>六挡竞技<b>125 <small>cc</small></b></span><svg><use href="#check"/></svg></button>
   </div>
   <div id="goArea"><div id="record"></div><button class="go" id="start"><svg><use href="#flag"/></svg><span>开始驾驶</span><i></i></button></div>
@@ -100,6 +103,7 @@
    <label>驾驶辅助 <select id="assist"><option value="1">标准 · 防抱死与防滑</option><option value="0">专业 · 无辅助</option></select></label>
    <label>画面精度 <select id="quality"><option value="1">自动</option><option value="0">流畅</option><option value="2">高清</option></select></label>
    <label>驾驶视角 <select id="perspective"><option value="0">第一人称</option><option value="1">车尾跟随</option></select></label>
+   <label id="driverRow" hidden>车手选择 <select id="driverSkin"></select></label>
    <label>引擎与路面音效 <input type="checkbox" id="soundOn"></label>
    <label>视野角度 <input type="range" id="fov" min="48" max="88"><output id="deg"></output></label>
    <label>转向方式<select id="steering"><option value="0">滑动方向盘</option><option value="1">重力感应</option></select></label>
@@ -134,5 +138,6 @@
 </div>
 <div id="loading" hidden><div>APEX <em>KART</em><small id="loadText">正在进入汉江湾…</small></div></div>
 <script type="module" src="./game.js"></script>
+<script type="module" src="./showroom.js"></script>
 </body>
 </html>
