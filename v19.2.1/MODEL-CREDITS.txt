@@ -1,0 +1,3 @@
+HIKC 125 vehicle model: base geometry from 爱给网 (aigei.com); adapted in the HIKC digital twin and APEX KART Blender project.
+V19.2 runtime kart and driver models: publication authorized by the project owner. Original AC source assets and conversion tools are not included.
+V19.2G garage textures: Poly Haven Garage Floor (https://polyhaven.com/a/garage_floor), Concrete Wall 004 (https://polyhaven.com/a/concrete_wall_004), Kart Club (https://polyhaven.com/a/kart_club), licensed CC0 (https://polyhaven.com/license). Rental bodywork is a project-generated visual model. Third-party notices retained under lib/.
