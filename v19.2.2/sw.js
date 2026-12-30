@@ -24,7 +24,12 @@ async function yieldToForeground(){
  }
  await sleep(60);
 }
-self.addEventListener('install',()=>{}); // Never force an in-use tab onto a different build.
+// This exact in-place worker repair leaves every resource digest unchanged.
+ // Only this known build may replace its worker immediately; future builds retain
+ // the normal waiting behavior and separate version scopes.
+self.addEventListener('install',event=>{
+ if(VERSION==='19.2.2'&&BUILD==='3432688286cbff89')event.waitUntil(self.skipWaiting());
+});
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
 async function status(){
  const db=await caches.open(cacheName);
@@ -47,7 +52,10 @@ async function download(){
  async function lane(){
   while(!error && pending.length){
    await yieldToForeground();
-   const e=pending.shift(),url=new URL(e[0],scope);
+   const e=pending.shift();
+   // Static hosts (including Cloudflare Pages) redirect index.html to './'.
+   // Fetch that exact canonical page directly while retaining the index hash.
+   const url=e[0]==='index.html'?scope:new URL(e[0],scope);
    try{
     // Another open version or tab may have already verified the same file.
     if(await db.match(key(e))){st.done++;st.bytes+=e[1];await broadcast({...st,kind:'busy'});continue;}
