@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101210">
+<title>APEX KART V20.0.1 · 离线车库</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect fill='%23101210' width='40' height='40' rx='8'/%3E%3Cpath fill='%23d5ff21' d='m2 30 18-21h12l5 21h-9l-3-15-12 15z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./v12.css">
+<link rel="stylesheet" href="./v17.css">
+<link rel="stylesheet" href="./v19.css">
+<link rel="stylesheet" href="./seat.css">
+<link rel="stylesheet" href="./instruments.css">
+<meta name="apex-cars" content="206,125,kz,driver,driver_ver,driver_ver_nl,driver_ver_gold"><meta name="apex-personal" content="HIKC-125">
+<link rel="manifest" href="./app.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><link rel="stylesheet" href="./offline.css">
+<script>if(window.isSecureContext&&navigator.serviceWorker&&/\/v[0-9]+(?:\.[0-9]+){1,3}(?:-[A-Za-z0-9-]+)?\/$/.test(new URL("./",location.href).pathname)){window.apexEarlyRegistration=navigator.serviceWorker.register("./sw.js",{scope:"./",updateViaCache:"none"}).catch(()=>null);}</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+ <symbol id="data" viewBox="0 0 24 24"><path d="M3 3v17h18M6 15l4-6 4 4 6-8"/></symbol>
+ <symbol id="rain" viewBox="0 0 24 24"><path d="M7 15h-1a4 4 0 0 1 0-8 6 6 0 0 1 11.5 1A4 4 0 0 1 18 16H16M9 14l-2 6m6-6-2 6m6-1-1 3"/></symbol>
+ <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></symbol>
+ <symbol id="back5" viewBox="0 0 24 24"><path d="M4 11a8.5 8.5 0 1 1 0 5M4 4v7h6"/><text x="9" y="17" fill="currentColor" stroke="none" font-size="12" font-weight="bold">5</text></symbol>
+ <symbol id="wrench" viewBox="0 0 24 24"><path d="M3 6h6m4 0h8M3 12h11m4 0h3M3 18h2m4 0h12"/><circle cx="11" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
+ <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zM16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
+ <symbol id="muted" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zM16 9l6 6m-6 0 6-6"/></symbol>
+ <symbol id="settings" viewBox="0 0 24 24"><path d="M10 2h4l.7 2.5 2 .9 2.4-1.2 2.4 3.6-1.8 2v4.4l1.8 2-2.4 3.6-2.4-1.2-2 .9L14 22h-4l-.7-2.5-2-.9-2.4 1.2-2.4-3.6 1.8-2V9.8l-1.8-2 2.4-3.6 2.4 1.2 2-.9z"/><circle cx="12" cy="12" r="3.4"/></symbol>
+ <symbol id="full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></symbol>
+ <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 3v6H3m18 0h-6V3M3 15h6v6m6 0v-6h6"/></symbol>
+ <symbol id="bars" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+ <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+ <symbol id="camera" viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></symbol>
+ <symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 0 5"/></symbol>
+ <symbol id="edit" viewBox="0 0 24 24"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4"/></symbol>
+ <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10Q20 15 12 22 4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="2.6"/></symbol>
+ <symbol id="x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+ <symbol id="flag" viewBox="0 0 24 24"><path d="M3.5 22 6 2M6 3c6-3 10 4 16 1l-2 11c-6 3-9-4-15-1"/><path fill="currentColor" stroke="none" d="M6 3h5l-.7 5.5h-5zm4.3 5.5 5.2 1.2-.8 5.5-5.2-1.5zm5.9-4.2L22 4l-1 5.3-5.5.4z"/></symbol>
+ <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" stroke-width="3"/></symbol>
+ </defs>
+</svg>
+<main id="menu">
+ <canvas id="showroom" aria-hidden="true"></canvas>
+ <header>
+  <div class="brand"><svg viewBox="0 0 58 31"><path fill="currentColor" d="M0 30 21 1h15l7 29H31L27 9 12 30zm21-2 5-7 1.6 7zm25 2L39 1h8l7 29z"/></svg>APEX <b>KART</b><button type="button" id="offlineOpen" aria-label="打开离线车库"><span class="offlineVersion">V20.0.1</span><span id="offlineBadge">离线…</span></button></div>
+  <nav id="garageNav" aria-label="车库操作">
+   <details id="cameraPicker" name="garageTools" hidden>
+    <summary aria-label="车库视角"><svg><use href="#camera"/></svg><span>视角</span></summary>
+   </details>
+   <details id="toolPicker" name="garageTools">
+    <summary><svg><use href="#bars"/></svg>菜单</summary>
+    <div class="garageList">
+     <button id="prefs"><svg><use href="#settings"/></svg>驾驶设置</button>
+     <button id="setup"><svg><use href="#wrench"/></svg>车辆调校</button>
+     <button id="desk"><svg><use href="#data"/></svg>圈速复盘</button>
+     <button id="mods"><svg><use href="#plus"/></svg>导入 MOD</button>
+     <button id="offlinePrefs" type="button">离线车库 · 下载与安装</button>
+     <button id="snd"><svg><use href="#sound"/></svg>音效<span></span></button>
+    </div>
+   </details>
+   <button class="fullscreen" aria-label="全屏" title="全屏"><svg><use href="#full"/></svg></button>
+  </nav>
+ </header>
+ <div class="hero">
+  <div class="eyebrow"><svg><use href="#flag"/></svg> TIME TRIAL <span>计时练习</span></div>
+  <h1>APEX<br><em>KART</em></h1>
+  <div class="racebar"><button id="course"><svg class="pin"><use href="#pin"/></svg><span><strong id="courseName">汉江湾卡丁车场</strong><small id="summary"></small></span><svg class="edit"><use href="#edit"/></svg></button>
+  <button id="conditions"><svg><use href="#sun"/></svg><span><strong id="modeLabel">静止发车</strong><small id="envLabel">白昼 · 晴朗</small></span><svg class="edit"><use href="#edit"/></svg></button></div>
+ </div>
+ <div id="garage">
+  <div class="vehicles" role="group" aria-label="选择车型">
+   <button data-model="0"><i class="tag">FUN</i><span>娱乐车<b>270 <small>cc</small></b></span><svg><use href="#check"/></svg></button>
+   <button data-model="2"><i class="tag">4T</i><span>四冲竞技<b>206 <small>cc</small></b></span><svg><use href="#check"/></svg></button>
+   <button data-model="1"><i class="tag">2T</i><span><span id="raceName">单速竞技</span><b>125 <small>cc</small></b></span><svg><use href="#check"/></svg></button>
+   <button data-model="3"><i class="tag">KZ</i><span>六挡竞技<b>125 <small>cc</small></b></span><svg><use href="#check"/></svg></button>
+  </div>
+  <div id="goArea"><div id="record"></div><button class="go" id="start"><svg><use href="#flag"/></svg><span>开始驾驶</span><i></i></button></div>
+ </div>
+</main>
+<div id="play" hidden>
+ <canvas id="world"></canvas>
+ <canvas id="weatherFx"></canvas>
+ <div id="player" hidden>
+  <div class="cast"><strong>REPLAY</strong><button id="exitReplay">退出回放</button></div>
+  <div class="transport"><input type="range" id="scrub" min="0" step=".02" aria-label="回放进度"><div class="strip"><button id="toggleReplay">暂停</button><button id="rate">1×</button><button id="cam">追车</button><b id="timestamp"></b><span id="replaySpeed"></span></div></div>
+ </div>
+ <div id="hud">
+  <button id="tyreHUD" aria-label="轮胎与圈速详情"></button><div id="gap" hidden></div><button id="telemetryToggle" class="timing" aria-label="切换行车数据 H" title="切换行车数据 H" aria-expanded="false"><div class="lapbox">LAP <b id="laps">01</b></div><div><b id="timer">0:00.000</b><small>BEST <strong id="best">–:––.–––</strong></small></div><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
+  <nav><button class="round" id="rewind" aria-label="回退五秒"><svg><use href="#back5"/></svg></button><button class="round" id="recover" aria-label="回到赛道 R"><svg><use href="#reset"/></svg></button><button class="round" id="seatOpen" title="调整坐姿 V" aria-label="调整坐姿 V">坐姿</button><button class="round" id="view" aria-label="切换视角 C"><svg><use href="#camera"/></svg></button><button class="round" id="stop" aria-label="暂停"><svg><use href="#pause"/></svg></button></nav>
+  <canvas id="map" width="480" height="215"></canvas>
+  <div id="toast" hidden></div>
+  <div id="wrong" hidden>逆向行驶</div>
+  <div class="dial"><span id="speed">0</span><div><span id="drive">D</span> km/h</div><div class="revs"><i id="rpm"></i></div></div>
+  <div id="warningStrip" hidden></div><div id="trackHUD"></div><button id="zero" hidden>校正</button>
+  <div id="steer" role="slider" aria-label="转向" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="48" stroke-width="7"/><path d="M55 7v10" stroke="#d6ff29" stroke-width="8"/><path d="M9 49h23q23 0 23 26v25M101 49H78Q55 49 55 75" stroke-width="10"/><circle cx="55" cy="57" r="10" stroke-width="6"/></svg><span>左右滑动</span></div>
+  <div id="pedals"><button id="brake"><i></i>刹车</button><button id="gas"><i></i>油门</button></div>
+  <div id="wheelBar" aria-hidden="true"></div>
+  <div id="shifts" hidden><button id="downshift" aria-label="降挡 Q">−</button><button id="upshift" aria-label="升挡 E">+</button></div>
+  <div id="kb">W 油门　 S 刹车　 A / D 转向　 C 视角　 V 坐姿　 R 复位　 Esc 暂停</div>
+ </div>
+</div>
+<dialog id="seatPanel" aria-labelledby="seatTitle">
+ <div class="seatTitle"><h2 id="seatTitle">调整坐姿</h2><span id="seatModel"></span><button id="seatCancel" aria-label="取消调整"><svg><use href="#x"/></svg></button></div>
+ <div id="seatRows"></div>
+ <footer><button id="seatReset">恢复默认</button><button id="seatSave">应用坐姿</button></footer>
+</dialog>
+<div id="overlay" hidden>
+ <section role="dialog" aria-modal="true" aria-labelledby="heading">
+  <div class="dialogHead"><h2 id="heading"></h2><button class="round" id="close" aria-label="关闭"><svg><use href="#x"/></svg></button></div>
+  <div id="stage" hidden>
+  <div id="plan"><canvas id="layoutMap" width="760" height="340"></canvas><span id="planLabel"></span></div>
+  <div class="planDetails">
+   <div class="strip" id="modes"></div>
+   <div id="corners" class="strip"></div>
+   <div class="strip" id="lights"></div>
+   <div class="strip" id="skies"></div>
+   <div class="strip" id="tyreChoice" role="group" aria-label="轮胎选择"></div>
+   <p id="previewText"></p>
+   <button class="wide" id="setSession">确认设置</button>
+  </div>
+ </div>
+ <div id="lab" hidden></div>
+ <div id="options" hidden>
+   <label>车辆物理<select id="simulation"><option value="1">V20.0 · 动态底盘</option><option value="0">V19.5 · 经典</option></select></label>
+   <label>转向响应<select id="precision"><option value="2">赛道 · 细调与反打</option><option value="1">渐进 · 中位更细</option><option value="0">直接 · 线性滑动</option></select></label>
+   <label>KZ 换挡<select id="manual"><option value="0">自动六挡</option><option value="1">手动六挡 · Q / E</option></select></label>
+   <label>转向灵敏度 <input type="range" id="sensitivity" min="40" max="150" step="5"><output id="pct"></output></label>
+   <label>驾驶辅助 <select id="assist"><option value="1">标准 · 防抱死与防滑</option><option value="0">专业 · 无辅助</option></select></label>
+   <label>画面精度 <select id="quality"><option value="1">自动</option><option value="0">流畅</option><option value="2">高清</option></select></label>
+   <label>驾驶帧率上限<select id="fpsLimit"><option value="0">跟随屏幕</option><option value="30">30 FPS</option><option value="60">60 FPS</option><option value="90">90 FPS</option><option value="120">120 FPS</option></select></label>
+   <label>性能监测<input type="checkbox" id="showPerf"></label>
+   <label>车库预载赛道<input type="checkbox" id="preload"></label>
+   <label>驾驶仪表<select id="hudMode"><option value="0">精简</option><option value="1">完整数据</option><option value="2">沉浸</option></select></label>
+   <label>驾驶视角 <select id="perspective"><option value="0">第一人称</option><option value="1">车尾跟随</option><option value="2">头盔视角</option></select></label>
+   <label>头盔镜片<select id="lens"><option value="0">透明</option><option value="1">烟灰</option><option value="2">琥珀</option></select></label>
+   <label>视线跟随弯心<input type="checkbox" id="lookAhead"></label>
+   <label id="driverRow" hidden>车手选择 <select id="driverSkin"></select></label>
+   <label>引擎与路面音效 <input type="checkbox" id="soundOn"></label>
+   <label>视野角度 <input type="range" id="fov" min="48" max="88"><output id="deg"></output></label>
+   <label>转向方式<select id="steering"><option value="0">滑动方向盘</option><option value="1">重力感应</option><option value="2">加速度计（兼容）</option></select></label>
+   <label>踏板<select id="pedal"><option value="0">线性 · 上深下浅</option><option value="1">按下全力</option><option value="2">精细 · 缓入踏板</option></select></label>
+   <label>震动反馈<input type="checkbox" id="vibrate"></label>
+   <label>头部惯性<input type="checkbox" id="motion"></label>
+   <div id="tiltTools" hidden>
+    <label>转向死区<input type="range" id="tiltDead" min="0" max="7" step=".25"><output id="tiltDeadText"></output></label>
+    <label>打满倾角<input type="range" id="tiltFull" min="22" max="60"><output id="tiltLockText"></output></label>
+    <div class="tiltMeter" id="tiltMeter" aria-hidden="true"><i></i></div>
+    <div class="strip"><button id="centerTilt">校正</button><button id="resetTilt">恢复推荐</button><span>握稳手机后校正。倾角一直不变时，可改选「加速度计（兼容）」。直道跑偏可加大死区。</span></div>
+   </div>
+   <p id="sensorInfo" role="status"></p>
+   <div id="layoutEditor">
+    <div class="strip"><b>触控布局</b><button id="resetPad">恢复默认</button></div>
+    <div id="miniPad"><button data-pad="steer">转向</button><button data-pad="brake">刹车</button><button data-pad="gas">油门</button></div>
+    <label>选中控件大小<input id="padSize" min="65" max="145" step="5" type="range"><output id="padPct"></output></label>
+   </div>
+
+   <p>在缩略图拖动控件。线性踏板越靠上力度越大，刹停后松开，再按住重刹倒车。方向盘以手指按下处为中心。KZ 也可用手柄 LB / RB 换挡。标准手柄左摇杆转向，LT / RT 刹车和油门，Y 切换视角，X 回退，Start 暂停。重力感应、震动和手柄需设备及浏览器支持。</p>
+   <button class="wide" id="saveOpts">完成</button>
+  </div>
+  <div id="garagePanel" hidden></div><div id="modPanel" hidden></div><div id="routes" hidden></div>
+  <div id="paused" hidden>
+   <div id="stats"></div>
+   <div class="pair"><button id="reviewBtn">遥测与回放</button><button id="again">回退 5 秒</button></div><div class="pair raceInfo"><button id="dataBtn">轮胎与圈速</button><button id="ghostBtn">幽灵车 · 开</button></div>
+   <div class="pair"><button class="wide" id="resume">继续驾驶</button><button id="seatPause">调整坐姿</button></div>
+   <div class="pair"><button id="retry">重新开始</button><button id="tune">驾驶设置</button></div>
+   <div class="pair"><button id="leave">返回车库</button><button class="fullscreen">切换全屏</button></div>
+  </div>
+ </section>
+</div>
+<div id="loading" hidden><div>APEX <em>KART</em><small id="loadText">正在进入汉江湾…</small></div></div>
+<div id="screenNotice" role="status" hidden></div>
+<script type="module" src="./game.js"></script>
+<script type="module" src="./showroom.js"></script>
+<dialog id="offlineDialog" aria-labelledby="offlineTitle">
+<button id="offlineClose" type="button" aria-label="关闭离线包">关闭</button>
+<h2 id="offlineTitle">离线车库</h2><p>打开游戏即自动在后台保存本版车辆、车手和全部赛道（约 54 MiB），无需额外点击，也不用等下载完成才开始在线驾驶。</p>
+<strong id="offlineState" role="status">正在检查此设备…</strong><progress id="offlineMeter" value="0" max="1" aria-label="离线下载进度"></progress><small id="offlineDetails"></small>
+<div class="offlineActions"><button id="offlineSave" disabled>准备中…</button><button id="offlineInstall" hidden>添加到桌面</button></div>
+<small id="offlineHint">下载时请保持游戏页面打开。中断后再次联网打开会自动续传；本次资源已下载完毕才可离线游玩。离线时请使用同一浏览器的本版本固定链接或桌面图标。iPhone：Safari → 分享 → 添加到主屏幕；Android：浏览器菜单 → 安装应用或添加到主屏幕。清理站点数据或系统回收空间后需要重新下载；流量及空间由浏览器管理。</small>
+</dialog>
+
+<script type="module" src="./offline.js"></script>
+</body>
+</html>
