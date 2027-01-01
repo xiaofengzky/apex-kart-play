@@ -1,0 +1,51 @@
+#garage{gap:2.1vw}
+.vehicles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(65vw,1040px);gap:clamp(6px,.8vw,16px)}
+.vehicles button,.vehicles button[aria-pressed=true]{width:auto;min-width:0;padding:0 0 0 clamp(8px,1vw,20px);gap:1vw;height:clamp(76px,12vh,132px)}
+.vehicles button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--accent);border-width:1px}
+.vehicles button span{font-size:clamp(11px,1vw,18px)}
+.vehicles b,.vehicles .tag{font-size:clamp(23px,2.35vw,46px)}
+.vehicles button svg{width:15px;height:15px;right:6px;top:6px}
+#goArea{flex:1;min-width:0}
+.go{width:100%;height:clamp(76px,12vh,132px)}
+#shifts{position:absolute;display:flex;right:var(--m);gap:12px;bottom:calc(var(--bot) + min(33vh,190px) + 12px)}
+#shifts button{pointer-events:auto;width:clamp(46px,7vw,75px);height:clamp(42px,8vh,58px);background:#0e151cb8;border:1px solid #ffffff78;border-radius:12px;font:600 29px Arial;touch-action:none}
+#shifts button:active{color:#121602;background:var(--accent)}
+#wheelBar{position:absolute;width:94px;left:50%;transform:translateX(-50%);top:calc(var(--u) + 64px);height:4px;border-radius:3px;background:#111b}
+#wheelBar:after{content:"";position:absolute;left:calc(50% + var(--angle,0%) - 3px);top:-2px;background:var(--accent);width:6px;height:8px;border-radius:2px}
+#hud #steer,#hud #pedals,#hud #pedals button{transition:opacity .1s}
+@media(pointer:fine) and (min-width:1025px){#hud #steer,#hud #pedals{opacity:0}#hud #steer:active,#hud #pedals:has(.down){opacity:1}#shifts{bottom:var(--bot)}}
+@media(max-width:1000px) and (orientation:landscape){
+ .vehicles .tag{font-size:clamp(15px,2.7vw,26px)}
+ .vehicles button,.vehicles button[aria-pressed=true]{height:clamp(52px,15.8vh,74px);gap:.85vw;padding-left:1vw}
+ .vehicles button svg{display:none}
+ .vehicles button span{font-size:clamp(10px,1.4vw,13px)}
+ .vehicles b{font-size:clamp(17px,2.5vw,26px)}
+ .go{height:clamp(52px,15.8vh,74px);font-size:clamp(15px,2.6vw,23px)}
+ #shifts{bottom:calc(var(--bot) + min(33vh,190px) + 6px)}
+}
+@media(orientation:portrait){
+ #garage{display:block}
+ .vehicles{width:100%;gap:8px;grid-template-columns:repeat(2,1fr)}
+ .vehicles button,.vehicles button[aria-pressed=true]{gap:10%;height:clamp(54px,8.5vh,91px);padding-left:8%}
+ .vehicles .tag,.vehicles b{font-size:clamp(23px,6vw,33px)}
+ .vehicles button span{font-size:clamp(12px,3vw,16px)}
+ .vehicles button svg{width:13px;height:13px}
+ #goArea{margin-top:9px}
+ .go{height:clamp(48px,8vh,78px)}
+ #shifts{bottom:calc(var(--bot) + 21vh)}
+ #wheelBar{top:auto;bottom:2vh;width:15vw}
+}
+@media(max-height:490px) and (orientation:landscape){#wheelBar{top:calc(var(--u) + 46px)}}
+@media(max-height:730px) and (orientation:portrait){h1{font-size:min(11.5vh,16vw);margin:1.8vh 0 2.8vh}}
+@media(max-height:380px) and (orientation:landscape){.hero h1{font-size:15vh}.racebar{gap:1vw}#record{display:none}}
+
+@media(orientation:portrait){
+ .racebar{background:linear-gradient(90deg,#080e13c9,#10171fc4);border-radius:10px;padding:7px 10px}
+ #course strong,#conditions strong{font-size:clamp(14px,4vw,20px)}
+ #course small,#conditions small{font-size:clamp(11px,3.2vw,16px)}
+}
+@media(max-width:370px){.vehicles button svg{display:none}}
+@media(min-width:1001px) and (orientation:landscape){
+ .vehicles button span{font-size:clamp(12px,1.14vw,18px)}
+}
+#hud:not(.cockpit) #wheelBar{top:auto;bottom:1.8vh}

@@ -1,0 +1,183 @@
+/* Keep the road and the real steering-wheel display clear. */
+#hud{--glass:rgba(9,15,20,.83);--rim:rgba(241,248,255,.15);--hud-top:max(2.6vh,env(safe-area-inset-top))}
+#hud .timing,#hud nav,#hud .dial{
+ background:var(--glass);box-shadow:inset 0 0 0 1px var(--rim);
+ border-radius:10px;top:var(--hud-top);bottom:auto;height:54px
+}
+#hud .timing{pointer-events:auto;padding:0 12px;gap:11px;text-align:left}
+#hud .timing svg{width:15px;height:15px;color:#b9c3c9}
+#hud .timing[aria-expanded=true] svg{transform:rotate(180deg);color:var(--accent)}
+#hud .timing .lapbox{font-size:11px;padding-right:10px;letter-spacing:.04em}
+#hud .lapbox b{font-size:26px}
+#hud #timer{font-size:28px}
+#hud .timing small{font-size:12px;margin-top:2px;letter-spacing:.04em}
+#hud nav{gap:0;padding:0 4px}
+#hud nav .round{border:none;backdrop-filter:none;background:none;border-radius:7px;width:46px;height:46px}
+#hud nav .round:active{background:#ffffff27}
+#hud nav .round svg{width:20px;height:20px}
+#hud nav #seatOpen{color:#eef1f4;font-size:13px}
+#hud nav #stop{background:#ffffff18}
+#hud .dial{display:flex;gap:7px;align-items:baseline;justify-content:center;left:50%;width:134px;padding:6px 8px 12px;text-shadow:none}
+#hud .dial #speed{font:var(--time);font-size:36px;line-height:1;margin:0;font-variant-numeric:tabular-nums}
+#hud .dial div{font-size:14px;color:#c8d1d7}
+#hud .dial #drive{font-size:18px}
+#hud .dial .revs{position:absolute;bottom:7px;width:82%;height:4px;margin:0;background:#ffffff29}
+#hud #map{width:min(19vw,190px);top:calc(var(--hud-top) + 68px)}
+#hud #warningStrip{position:absolute;top:calc(var(--hud-top) + 62px);left:50%;transform:translateX(-50%);font-size:13px;letter-spacing:.08em;font-weight:800;color:#130b00;background:#ffbb46;padding:4px 12px;border-radius:5px}
+#hud[data-mode] #toast{top:auto;bottom:max(12vh,env(safe-area-inset-bottom));text-align:center;white-space:normal;width:max-content;max-width:46vw}
+#hud #tyreHUD,#hud #gap{top:calc(var(--hud-top) + 62px)}
+#hud #trackHUD{top:calc(var(--hud-top) + 126px)}
+#hud:not([data-mode="1"]) :is(#tyreHUD,#trackHUD,#kb,#wheelBar){display:none}
+#hud:not([data-mode="1"]) #gap{left:var(--m);font-size:17px}
+#hud[data-mode="2"] :is(.dial,.timing,#map,#gap,#rewind,#recover,#seatOpen){display:none}
+#hud[data-mode="2"] nav{height:auto;padding:0}
+#hud #steer{background:#07101855}
+#hud #pedals button{border-radius:13px}
+@media(hover:hover){
+ #hud .timing:hover,#hud nav .round:hover{background:#29343d}
+}
+@media(max-height:620px),(max-width:820px){
+ #hud .timing,#hud nav,#hud .dial{height:44px}
+ #hud .timing{padding:0 8px;gap:7px}
+ #hud .timing .lapbox{font-size:10px;padding-right:7px}
+ #hud .lapbox b{font-size:21px}
+ #hud #timer{font-size:22px}
+ #hud .timing small{font-size:10px}
+ #hud nav{padding:0}
+ #hud nav .round{width:40px;height:42px}
+ #hud .dial{width:108px;padding:4px 4px 10px}
+ #hud .dial #speed{font-size:29px}
+ #hud .dial #drive{font-size:15px}
+ #hud .dial div{font-size:12px}
+ #hud .dial .revs{height:3px;bottom:6px}
+ #hud #map{width:min(17vw,146px);top:calc(var(--hud-top) + 53px)}
+ #hud #tyreHUD,#hud #gap,#hud #warningStrip{top:calc(var(--hud-top) + 49px)}
+ #hud #trackHUD{top:calc(var(--hud-top) + 99px);font-size:11px}
+}
+@media(max-width:670px) and (orientation:landscape){
+ #hud nav #seatOpen{position:static}
+ #hud nav .round{width:36px}
+ #hud .dial{left:46%}
+ #hud #map{width:15vw}
+}
+@media(orientation:portrait),(max-width:490px){
+ #hud .dial{top:auto;bottom:max(5vh,env(safe-area-inset-bottom));width:min(29vw,106px)}
+ #hud #map{width:min(34vw,170px)}
+ #hud[data-mode] #toast{bottom:auto;top:26vh;max-width:90vw}
+ #hud #warningStrip{top:19vh}
+}
+@media(max-width:400px){
+ #hud nav .round{width:36px}
+ #hud nav #seatOpen{position:absolute;top:48px;right:0;background:var(--glass);border:1px solid var(--rim)}
+ #hud #map{top:calc(var(--hud-top) + 99px)}
+ #hud .timing{gap:5px}
+}
+@media(max-width:350px){
+ #hud .dial #speed{font-size:23px}
+ #hud .dial{gap:3px}
+ #hud .timing svg{display:none}
+ #hud nav .round{width:34px}
+}
+
+#lab #sensorChart{flex:1.7;min-width:122px;width:auto;max-width:182px;font-size:14px;padding:6px 8px;height:38px}
+#lab #contactReadout:not([hidden]){display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 12px}
+#contactReadout div{background:#0c1218;border-radius:7px;padding:8px 10px;color:#becbd5;font-size:13px}
+#contactReadout b{margin-left:6px;font-variant-numeric:tabular-nums}
+#contactReadout small,#contactReadout strong{display:block;font-size:12px;line-height:1.5}
+#contactReadout strong{color:#ffa473}
+#gpsReport{background:#101920;border-left:3px solid #7edfff;padding:9px;color:#c7e8ff;line-height:1.6}
+@media(max-width:600px){#lab #contactReadout:not([hidden]){grid-template-columns:repeat(2,1fr)}}
+
+.tyreOptions{display:grid;gap:6px;align-content:center;background:#ffffff07;border-radius:7px;padding:9px 12px;font-size:15px}
+#garagePanel .tyreOptions button{flex:1;min-height:34px;padding:4px;font-size:14px}
+#tyreChoice button:last-child.selected,.tyreOptions button:last-child.selected{background:#49b7ff20;border-color:#67cdff99;color:#89dcff}
+@media(max-height:560px),(max-width:600px){
+ .tyreOptions{display:flex;align-items:center;gap:10px;padding:5px 9px;font-size:14px}
+ .tyreOptions .strip{flex:1;gap:4px}
+ #garagePanel .tyreOptions button{min-height:32px;font-size:13px;padding:3px}
+ .tyreOptions small{display:none}
+}
+@media(max-height:420px) and (orientation:landscape){
+ #stage .strip{margin:4px 0}
+ #stage #previewText{font-size:12px;line-height:1.35}
+}
+
+#weightPad{
+ position:absolute;bottom:max(7vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+ border:1px solid #fff8;border-radius:50%;background:linear-gradient(transparent 49%,#fff4 50%,transparent 51%),linear-gradient(90deg,transparent 49%,#fff4 50%,transparent 51%),#0b121a96;
+ width:clamp(66px,15vmin,108px);aspect-ratio:1;pointer-events:auto;touch-action:none;user-select:none
+}
+#weightPad i{position:absolute;inset:39%;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px #152122}
+#weightPad b{position:absolute;top:100%;width:100%;left:0;text-align:center;font-size:11px;text-shadow:0 1px 3px #000}
+@media (pointer:fine) and (hover:hover){#weightPad{display:none}}
+@media (orientation:portrait){#weightPad{bottom:32vh}}
+#garagePanel details summary{cursor:pointer;padding:10px;color:var(--accent);font-size:14px}
+
+/* APEX 21 • neutral instruments. Blue is reserved for interaction and input. */
+:root{--action:#165ed8;--panel-dark:#101720;--ice:#f1f6fc}
+:focus-visible{outline:2px solid #a7d8ff;outline-offset:3px}
+#menu .brand svg,#menu header #garageNav .fullscreen svg{color:#92caff}
+#menu .brand,#hud .timing,#hud nav,#hud .dial{color:var(--ice)}
+#menu header #garageNav,#menu.showroom-ready .vehicles button,#menu .go,
+#hud .timing,#hud nav,#hud .dial,#hud #pedals button{border-radius:7px}
+#menu header #garageNav{--panel:rgba(11,18,28,.92)}
+#menu.showroom-ready .vehicles button{background:linear-gradient(125deg,#151e29f7,#0c131cf0);border-color:#7f95af69}
+#menu.showroom-ready .vehicles button[aria-pressed=true],#menu .vehicles button[aria-pressed=true]{
+ background:linear-gradient(110deg,#113668f7,#142338fa);border-color:#65acff;
+ box-shadow:inset 3px 0 #469bff
+}
+#menu .vehicles [aria-pressed=true] .tag{color:#a0d5ff}
+#menu .vehicles button svg{background:#438fff;stroke:white}
+#start,#seatPanel #seatSave,#paused #resume,.setupButtons .primary,.rowbuttons .primary,.filepick,.wide{
+ background:linear-gradient(110deg,#1d6ee8,#154fc0);color:white;border:1px solid #548ff1
+}
+#start:hover,#paused #resume:hover{filter:brightness(1.12)}
+#start:active{filter:brightness(.87)}
+#start i{opacity:.7}
+#hud{--glass:rgba(8,15,24,.9);--rim:#a5c5f440}
+#hud .timing{box-shadow:inset 3px 0 #3689fd,inset 0 0 0 1px var(--rim)}
+#hud .lapbox{color:#a3cfff}
+#hud #dashCycle{pointer-events:auto;cursor:pointer}
+#hud .dial #drive{color:#92cbff}
+#hud nav #stop{background:#254365}
+#hud #gap{background:#091523e8;border-radius:4px;font-variant-numeric:tabular-nums}
+#hud #pedals #gas{background:#0b2037d6;border-color:#70aff9;color:#d4eaff}
+#hud #pedals #gas.down{background:#0b60c8dd;color:white}
+#hud #pedals button{overflow:hidden;isolation:isolate}
+#hud #pedals button:before{content:"";position:absolute;inset:auto 0 0;height:var(--amount,0%);background:#fff2;pointer-events:none;z-index:-1}
+#hud #inputsHUD{display:none}
+#hud[data-mode="1"] #inputsHUD{
+ display:grid;grid-template-columns:1fr 1fr;gap:5px;position:absolute;
+ top:calc(var(--hud-top) + 103px);left:calc(var(--m) + 160px);
+ width:135px;background:var(--glass);border-radius:5px;padding:9px;color:#e8f3ff
+}
+#inputsHUD i{height:6px;background:linear-gradient(90deg,var(--line) var(--level,0%),#ffffff22 0)}
+#gasMeter{--line:#58aaff}#brakeMeter{--line:#ff755a}
+#inputsHUD b{grid-column:1/-1;text-align:center;font:600 11px monospace}
+#hud[data-mode="1"] #gap{left:calc(var(--m) + 160px)}
+#hud #tyreHUD{gap:6px;padding:7px;background:var(--glass);border-radius:5px}
+#hud #tyreHUD span{position:relative;border-width:3px;font-size:15px;padding:2px 4px 6px}
+#tyreHUD span:before{content:attr(data-pressure);font:500 10px monospace;color:#d0dae7;float:right;margin:2px 0 0 5px}
+#tyreHUD span:after{content:"";position:absolute;bottom:0;left:4px;right:4px;height:2px;background:linear-gradient(90deg,currentColor var(--load),#ffffff21 0)}
+#hud #trackHUD{top:calc(var(--hud-top) + 136px);background:var(--glass);line-height:1.45;font-size:12px;border-radius:5px}
+#hud[data-mode="1"] #kb{display:none}
+#hud[data-mode="2"] nav{background:#0814238a}
+@media(max-height:620px),(max-width:820px){
+ #hud #tyreHUD{padding:5px;gap:4px}
+ #hud #tyreHUD span{font-size:13px;border-width:2px;padding:1px 3px 4px}
+ #hud #tyreHUD span:before{font-size:9px;margin-left:3px}
+ #hud #trackHUD{top:calc(var(--hud-top) + 105px);font-size:10px;padding:5px 6px}
+ #hud[data-mode="1"] #inputsHUD{top:calc(var(--hud-top) + 84px);left:calc(var(--m) + 140px);padding:6px;width:115px}
+ #hud[data-mode="1"] #gap{left:calc(var(--m) + 140px)}
+ #inputsHUD b{font-size:10px}
+}
+@media(max-height:395px) and (orientation:landscape){
+ #hud #trackHUD{left:calc(var(--m) + 124px);top:calc(var(--hud-top) + 87px);font-size:10px}
+ #hud[data-mode="1"] #inputsHUD{top:calc(var(--hud-top) + 105px);left:var(--m)}
+ #hud[data-mode="1"] #gap{left:calc(var(--m) + 124px)}
+ #hud #tyreHUD{width:115px}
+}
+@media(orientation:portrait){
+ #hud #map{width:min(29vw,148px)}
+ #hud #warningStrip{top:24vh}
+}
